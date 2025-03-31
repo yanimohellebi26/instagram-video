@@ -1,0 +1,23 @@
+# ⚙️ Dossier d’environnement virtuel Python
+backend/env/
+
+# 🐍 Cache Python
+__pycache__/
+*.pyc
+
+# 🛠️ Fichiers temporaires
+*.log
+*.tmp
+
+# 📦 Node modules (frontend)
+frontend/node_modules/
+
+# ⚙️ Build React
+frontend/dist/
+
+# 📁 Cache Vite ou React
+frontend/.vite/
+frontend/.parcel-cache/
+
+# 🔐 Variables d’environnement
+.env
