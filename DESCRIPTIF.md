@@ -10,11 +10,11 @@ Social media video contains a density of information that is slow and tedious to
 
 ## How it works
 
-The Python backend chains four processing steps: `yt-dlp` fetches the video, `FFmpeg` strips the audio track, `Whisper` produces a multilingual transcript, and `OpenAI GPT` runs structured personality and content analysis on the transcript. The React + Vite frontend displays results in real time as each stage completes.
+The FastAPI backend chains four processing steps: `yt-dlp` fetches the video, `FFmpeg` extracts the audio track, OpenAI's transcription API (`whisper-1` by default) produces a transcript in the chosen language, and an OpenAI chat model returns a structured analysis of the transcript (summary, themes, tone, communication style, perceived traits, target audience). The API streams one NDJSON line per stage, and the React + Vite frontend updates each stage as it completes.
 
 ## Status
 
-✅ Core pipeline complete — language selection and multi-format support operational.
+Pipeline implemented and covered by automated tests (46 pytest, 8 Vitest; download and OpenAI mocked, real FFmpeg). Not yet validated end-to-end on a real Instagram video with an API key.
 
 ## Tech Stack
 
