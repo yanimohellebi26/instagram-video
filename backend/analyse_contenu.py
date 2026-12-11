@@ -25,7 +25,7 @@ def construire_messages(transcription: str, langue: str | None = None) -> list[d
     entete = f"Langue parlée dans la vidéo : {langue}.\n" if langue else ""
     return [
         {"role": "system", "content": PROMPT_SYSTEME},
-        {"role": "user", "content": f"{entete}Transcription :\n\"\"\"\n{transcription}\n\"\"\""},
+        {"role": "user", "content": f'{entete}Transcription :\n"""\n{transcription}\n"""'},
     ]
 
 

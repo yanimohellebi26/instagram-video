@@ -47,9 +47,7 @@ app = FastAPI(title="SubSense", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        origine.strip()
-        for origine in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
-        if origine.strip()
+        origine.strip() for origine in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if origine.strip()
     ],
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

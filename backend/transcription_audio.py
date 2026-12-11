@@ -26,22 +26,31 @@ def extraire_audio(video: Path, audio: Path | None = None) -> Path:
     video = Path(video)
     audio = Path(audio) if audio else video.with_name("audio.m4a")
     commande = [
-        binaire_ffmpeg(), "-hide_banner", "-loglevel", "error", "-y",
-        "-i", str(video),
-        "-vn", "-ac", "1", "-ar", "16000", "-c:a", "aac", "-b:a", "64k",
+        binaire_ffmpeg(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(video),
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "64k",
         str(audio),
     ]
     try:
         subprocess.run(commande, check=True, capture_output=True, text=True)
     except FileNotFoundError as erreur:
-        raise ErreurAudio(
-            "FFmpeg est introuvable : installez-le ou renseignez FFMPEG_BIN."
-        ) from erreur
+        raise ErreurAudio("FFmpeg est introuvable : installez-le ou renseignez FFMPEG_BIN.") from erreur
     except subprocess.CalledProcessError as erreur:
         detail = (erreur.stderr or "").strip().splitlines()
-        raise ErreurAudio(
-            "Extraction audio impossible" + (f" : {detail[-1]}" if detail else ".")
-        ) from erreur
+        raise ErreurAudio("Extraction audio impossible" + (f" : {detail[-1]}" if detail else ".")) from erreur
     return audio
 
 
