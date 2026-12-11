@@ -157,3 +157,7 @@ Ce texte n'est pas un avis juridique.
 ## Technologies
 
 Python · FastAPI · yt-dlp · FFmpeg · API OpenAI (Whisper, GPT) · React 19 · Vite · pytest · Vitest · GitHub Actions
+
+## Licence
+
+Code sous licence [MIT](LICENSE). La licence couvre le code de ce dépôt, pas les vidéos analysées ni leurs transcriptions : voir [Conformité](#conformité-et-usage-responsable).
