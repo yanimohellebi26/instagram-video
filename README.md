@@ -6,6 +6,10 @@ Collez le lien d'un reel Instagram : SubSense télécharge la vidéo, en extrait
 
 Projet d'étude full-stack : un pipeline média (yt-dlp → FFmpeg → reconnaissance vocale → LLM) derrière une API FastAPI en streaming, avec une interface React. Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
 
+![Interface de SubSense : champ du lien Instagram, choix de la langue parlée et bouton Analyser](docs/capture-interface.png)
+
+*Capture de l'interface au démarrage (build de production, Chrome headless). Pendant une analyse, la liste des étapes s'affiche sous le formulaire, puis la transcription et les cartes d'analyse.*
+
 ## Fonctionnement
 
 | Étape | Module | Ce qui se passe |
@@ -18,6 +22,18 @@ Projet d'étude full-stack : un pipeline média (yt-dlp → FFmpeg → reconnais
 Sans clé OpenAI, les étapes 1 et 2 s'exécutent et les étapes 3 et 4 sont signalées comme ignorées. Le dossier temporaire est supprimé à la fin du traitement, qu'il réussisse ou non.
 
 ### Architecture
+
+```mermaid
+flowchart LR
+    UI["Interface<br/>React + Vite"] -- "POST /analyser<br/>{url, langue}" --> API["API FastAPI<br/>main.py"]
+    API -- "flux NDJSON<br/>une ligne par étape" --> UI
+    API --> T["1. Téléchargement<br/>yt-dlp"]
+    T --> A["2. Audio<br/>FFmpeg, AAC mono 16 kHz"]
+    A --> W["3. Transcription<br/>API OpenAI, whisper-1"]
+    W --> L["4. Analyse<br/>LLM OpenAI, mode JSON"]
+    T -.-> D[("Dossier temporaire<br/>supprimé à la fin")]
+    A -.-> D
+```
 
 ```
 frontend/  (React 19 + Vite)
