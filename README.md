@@ -1,5 +1,7 @@
 # Instagram Video Analyzer
 
+[![CI](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml)
+
 Outil full-stack pour **télécharger, transcrire et analyser** des vidéos Instagram, avec une interface React et un backend Python.
 
 ## Fonctionnalités
