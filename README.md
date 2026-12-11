@@ -23,12 +23,16 @@ Outil full-stack pour **télécharger, transcrire et analyser** des vidéos Inst
 ## Installation
 
 ```bash
-# Backend
-pip install -r dependances.txt
+# Backend (FFmpeg doit être installé)
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload        # http://localhost:8000
 
 # Frontend
+cd frontend
 npm install
-npm run dev
+npm run dev                      # http://localhost:5173
 ```
 
 ## Technologies

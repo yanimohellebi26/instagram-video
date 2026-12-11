@@ -1,5 +1,8 @@
 # ⚙️ Dossier d’environnement virtuel Python
 backend/env/
+.venv/
+.pytest_cache/
+.ruff_cache/
 
 # 🐍 Cache Python
 __pycache__/
@@ -8,6 +11,12 @@ __pycache__/
 # 🛠️ Fichiers temporaires
 *.log
 *.tmp
+
+# 🎞️ Médias de travail (ne jamais committer de vidéo téléchargée)
+*.mp4
+*.m4a
+*.wav
+*.webm
 
 # 📦 Node modules (frontend)
 frontend/node_modules/

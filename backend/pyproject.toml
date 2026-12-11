@@ -1,0 +1,17 @@
+[project]
+name = "subsense-backend"
+version = "0.2.0"
+description = "API de SubSense : téléchargement, extraction audio, transcription et analyse de vidéos Instagram"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".venv", "env"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

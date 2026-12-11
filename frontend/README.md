@@ -1,12 +1,13 @@
-# React + Vite
+# SubSense — interface
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interface React + Vite de SubSense. Elle envoie le lien et la langue à `POST /analyser`, lit le flux NDJSON renvoyé par le backend et affiche l'avancement de chaque étape, la transcription et l'analyse.
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # tests Vitest de src/pipeline.js
+npm run lint
+npm run build
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript and enable type-aware lint rules. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+L'adresse de l'API se règle avec `VITE_API_URL` dans le `.env` à la racine du dépôt (par défaut `http://localhost:8000`). Voir le [README principal](../README.md).
