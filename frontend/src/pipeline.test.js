@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { appliquerEvenement, decouperNdjson, etatInitial, lancerAnalyse, messageErreurHttp } from './pipeline.js'
+import { appliquerEvenement, decouperNdjson, etapesPour, etatInitial, lancerAnalyse, messageErreurHttp } from './pipeline.js'
 
 describe('decouperNdjson', () => {
   it('garde la ligne incomplète pour le prochain morceau', () => {
@@ -23,6 +23,13 @@ describe('appliquerEvenement', () => {
   it('ignore une étape inconnue', () => {
     const etat = etatInitial()
     expect(appliquerEvenement(etat, { etape: 'inconnue', statut: 'termine' })).toBe(etat)
+  })
+})
+
+describe('etapesPour', () => {
+  it('commence par un téléchargement pour un lien, par un import pour un fichier', () => {
+    expect(etapesPour('lien').map((e) => e.id)).toEqual(['telechargement', 'audio', 'transcription', 'analyse'])
+    expect(Object.keys(etatInitial('fichier'))).toEqual(['import', 'audio', 'transcription', 'analyse'])
   })
 })
 
@@ -54,6 +61,21 @@ describe('lancerAnalyse', () => {
 
     expect(recus.map((e) => e.statut)).toEqual(['en_cours', 'termine'])
     expect(fetch).toHaveBeenCalledWith('http://api/analyser', expect.objectContaining({ method: 'POST' }))
+    vi.unstubAllGlobals()
+  })
+
+  it('envoie un fichier local en formulaire', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 200 })))
+    const fichier = new File(['son'], 'extrait.mp3')
+
+    await lancerAnalyse({ apiUrl: 'http://api', fichier, langue: 'fr', surEvenement: () => {} })
+
+    const [adresse, options] = fetch.mock.calls[0]
+    expect(adresse).toBe('http://api/analyser-fichier')
+    expect(options.body.get('fichier').name).toBe('extrait.mp3')
+    expect(options.body.get('langue')).toBe('fr')
+    // Le navigateur doit poser lui-même le type, avec le séparateur du formulaire.
+    expect(options.headers).toBeUndefined()
     vi.unstubAllGlobals()
   })
 

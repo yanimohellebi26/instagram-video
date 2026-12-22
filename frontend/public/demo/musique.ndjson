@@ -1,0 +1,7 @@
+{"etape": "import", "statut": "termine", "taille_octets": 116026, "t_ms": 0}
+{"etape": "audio", "statut": "en_cours", "t_ms": 0}
+{"etape": "audio", "statut": "termine", "taille_octets": 106741, "t_ms": 110}
+{"etape": "transcription", "statut": "en_cours", "moteur": "local", "modele": "small", "t_ms": 110}
+{"etape": "transcription", "statut": "termine", "texte": "", "t_ms": 142}
+{"etape": "analyse", "statut": "en_cours", "moteur": "gemini", "modele": "google/gemini-3.5-flash", "t_ms": 153}
+{"etape": "analyse", "statut": "termine", "resultat": {"resume": "Transcription vide : aucun propos à analyser.", "ton": "", "style_communication": "", "public_cible": "", "themes": [], "traits_percus": []}, "t_ms": 154}

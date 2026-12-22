@@ -1,4 +1,4 @@
-"""Analyse d'une transcription par un modèle de langage (API OpenAI)."""
+"""Analyse d'une transcription par un modèle de langage (OpenAI, ou Gemini par Vertex AI)."""
 
 import json
 import re
@@ -59,8 +59,11 @@ def lire_reponse(texte: str) -> dict:
     return analyse
 
 
-def analyser_transcription(transcription: str, client, modele: str, langue: str | None = None) -> dict:
-    """Demande au modèle `modele` une analyse structurée de la transcription."""
+def analyser_transcription(transcription: str, client, modele: str, langue: str | None = None, **options) -> dict:
+    """Demande au modèle `modele` une analyse structurée de la transcription.
+
+    `options` complète l'appel (par exemple `reasoning_effort` pour Gemini).
+    """
     if not transcription.strip():
         return lire_reponse(json.dumps({"resume": "Transcription vide : aucun propos à analyser."}))
 
@@ -68,5 +71,6 @@ def analyser_transcription(transcription: str, client, modele: str, langue: str 
         model=modele,
         messages=construire_messages(transcription, langue),
         response_format={"type": "json_object"},
+        **options,
     )
     return lire_reponse(reponse.choices[0].message.content or "")

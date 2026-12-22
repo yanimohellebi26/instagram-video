@@ -18,6 +18,12 @@ __pycache__/
 *.wav
 *.webm
 
+# Liaison locale à Vercel
+.vercel
+
+# Voix de synthèse, corpus et modèles téléchargés
+.travail/
+
 # 📦 Node modules (frontend)
 frontend/node_modules/
 

@@ -1,0 +1,7 @@
+# Seul frontend/ part chez Vercel : ni .env, ni backend, ni fichiers de travail.
+/*
+!/frontend
+.env
+.env.*
+node_modules
+dist

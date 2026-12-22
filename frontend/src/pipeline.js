@@ -1,16 +1,25 @@
 // Logique du pipeline côté interface : lecture du flux NDJSON renvoyé par
-// `POST /analyser` et mise à jour de l'état des étapes. Sans dépendance à
+// `POST /analyser` ou `POST /analyser-fichier` et mise à jour de l'état des étapes. Sans dépendance à
 // React, pour pouvoir être testée seule.
 
-export const ETAPES = [
-  { id: 'telechargement', libelle: 'Téléchargement de la vidéo' },
+// La première étape dépend de la source : un lien se télécharge, un fichier s'importe.
+export const PREMIERE_ETAPE = {
+  lien: { id: 'telechargement', libelle: 'Téléchargement de la vidéo' },
+  fichier: { id: 'import', libelle: 'Import du fichier' },
+}
+
+const ETAPES_COMMUNES = [
   { id: 'audio', libelle: 'Extraction audio (FFmpeg)' },
   { id: 'transcription', libelle: 'Transcription' },
   { id: 'analyse', libelle: 'Analyse du contenu' },
 ]
 
-export function etatInitial() {
-  return Object.fromEntries(ETAPES.map(({ id }) => [id, { statut: 'attente' }]))
+export function etapesPour(source) {
+  return [PREMIERE_ETAPE[source], ...ETAPES_COMMUNES]
+}
+
+export function etatInitial(source = 'lien') {
+  return Object.fromEntries(etapesPour(source).map(({ id }) => [id, { statut: 'attente' }]))
 }
 
 // Applique un événement `{etape, statut, ...}` à l'état des étapes.
@@ -39,14 +48,20 @@ export function messageErreurHttp(statut, corps) {
   return `Erreur HTTP ${statut}`
 }
 
-// Envoie la demande d'analyse et appelle `surEvenement` à chaque ligne reçue.
-export async function lancerAnalyse({ apiUrl, url, langue, surEvenement, signal }) {
-  const reponse = await fetch(`${apiUrl}/analyser`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, langue }),
-    signal,
-  })
+function requete({ url, fichier, langue }) {
+  if (!fichier) {
+    return ['/analyser', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, langue }) }]
+  }
+  const corps = new FormData()
+  corps.append('fichier', fichier)
+  corps.append('langue', langue)
+  return ['/analyser-fichier', { body: corps }]
+}
+
+// Envoie un lien ou un fichier à analyser et appelle `surEvenement` à chaque ligne reçue.
+export async function lancerAnalyse({ apiUrl, url, fichier, langue, surEvenement, signal }) {
+  const [chemin, options] = requete({ url, fichier, langue })
+  const reponse = await fetch(`${apiUrl}${chemin}`, { method: 'POST', signal, ...options })
   if (!reponse.ok) {
     const corps = await reponse.json().catch(() => null)
     throw new Error(messageErreurHttp(reponse.status, corps))
