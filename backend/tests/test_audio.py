@@ -1,9 +1,17 @@
 import subprocess
+from pathlib import Path
 
 import pytest
 
 import transcription_audio
-from transcription_audio import ErreurAudio, extraire_audio, transcrire
+from transcription_audio import (
+    ErreurAudio,
+    contient_parole,
+    extraire_audio,
+    lire_echantillons,
+    retirer_credits,
+    transcrire,
+)
 
 
 def test_extraction_audio_mono_16khz(ffmpeg, video_synthetique, tmp_path):
@@ -72,3 +80,36 @@ def test_transcription_refuse_un_audio_trop_gros(faux_client, tmp_path, monkeypa
     with pytest.raises(ErreurAudio, match="25 Mo"):
         transcrire(audio, faux_client, "whisper-1")
     assert faux_client.appels == []
+
+
+def test_echantillons_mono_16khz(ffmpeg, video_synthetique):
+    echantillons = lire_echantillons(video_synthetique)
+    assert echantillons.dtype == "float32"
+    assert 1.9 * 16000 < len(echantillons) < 2.1 * 16000
+    assert 0 < abs(echantillons).max() <= 1
+
+
+def test_un_bip_n_est_pas_de_la_parole(ffmpeg, video_synthetique):
+    # Vrai détecteur Silero, livré dans le paquet faster-whisper.
+    assert not contient_parole(video_synthetique)
+
+
+def test_parole_et_musique_distinguees(ffmpeg):
+    demo = Path(__file__).resolve().parents[2] / "frontend" / "public" / "demo"
+    assert contient_parole(demo / "phare.mp3")
+    assert not contient_parole(demo / "musique.mp3")
+
+
+@pytest.mark.parametrize(
+    "texte, attendu",
+    [
+        ("Et vous ? Sous-titres réalisés par la communauté d'Amara.org", "Et vous ?"),
+        ("Sous-titrage ST' 501", ""),
+        ("The end. Subtitles by the Amara.org community", "The end."),
+        # Prononcé pour de bon, ou au milieu du propos : le texte reste intact.
+        ("Thanks for watching!", "Thanks for watching!"),
+        ("Amara.org sert à sous-titrer des vidéos.", "Amara.org sert à sous-titrer des vidéos."),
+    ],
+)
+def test_credits_de_sous_titrage_retires(texte, attendu):
+    assert retirer_credits(texte) == attendu

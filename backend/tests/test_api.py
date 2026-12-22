@@ -1,22 +1,15 @@
 """Tests de l'API : le téléchargement est simulé (aucun accès à Instagram),
-l'extraction audio passe par le vrai FFmpeg, OpenAI est remplacé par un faux client."""
+l'extraction audio passe par le vrai FFmpeg, les moteurs de transcription et d'analyse sont simulés."""
 
-import json
 import shutil
 
 import pytest
-from fastapi.testclient import TestClient
+from outils import etapes, lire_flux
 
 import main
 from telechargement_video import ErreurTelechargement
 
 URL = "https://www.instagram.com/reel/C1a2B3c4D5e/"
-
-
-@pytest.fixture
-def client(monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    return TestClient(main.app)
 
 
 @pytest.fixture
@@ -34,20 +27,11 @@ def faux_telechargement(monkeypatch, video_synthetique):
     return dossiers
 
 
-def lire_flux(reponse):
-    assert reponse.status_code == 200
-    assert reponse.headers["content-type"].startswith("application/x-ndjson")
-    return [json.loads(ligne) for ligne in reponse.text.splitlines() if ligne.strip()]
-
-
-def etapes(evenements):
-    return [(e["etape"], e["statut"]) for e in evenements]
-
-
 def test_sante(client):
     reponse = client.get("/sante")
     assert reponse.status_code == 200
-    assert reponse.json()["openai"] is False
+    assert reponse.json()["transcription"] == "local"
+    assert reponse.json()["analyse"] is None
 
 
 @pytest.mark.parametrize(
@@ -64,7 +48,7 @@ def test_requete_invalide_refusee(client, corps, champ):
     assert reponse.json()["detail"][0]["loc"][-1] == champ
 
 
-def test_sans_cle_openai_transcription_et_analyse_ignorees(client, ffmpeg, faux_telechargement):
+def test_sans_cle_transcription_locale_et_analyse_ignoree(client, ffmpeg, faux_telechargement):
     evenements = lire_flux(client.post("/analyser", json={"url": URL, "langue": "fr"}))
 
     assert etapes(evenements) == [
@@ -72,18 +56,17 @@ def test_sans_cle_openai_transcription_et_analyse_ignorees(client, ffmpeg, faux_
         ("telechargement", "termine"),
         ("audio", "en_cours"),
         ("audio", "termine"),
-        ("transcription", "ignoree"),
+        ("transcription", "en_cours"),
+        ("transcription", "termine"),
         ("analyse", "ignoree"),
     ]
+    assert evenements[5]["texte"] == "local small fr"
     assert evenements[3]["taille_octets"] > 0
     # Le dossier de travail (vidéo + audio) est supprimé à la fin du flux.
     assert not faux_telechargement[0].exists()
 
 
-def test_pipeline_complet_avec_client_openai(client, ffmpeg, faux_telechargement, faux_client, monkeypatch):
-    monkeypatch.setattr(main, "creer_client", lambda: faux_client)
-    monkeypatch.setenv("OPENAI_TRANSCRIPTION_MODEL", "modele-transcription-test")
-
+def test_pipeline_complet_avec_client_openai(client, ffmpeg, faux_telechargement, moteurs_openai):
     evenements = lire_flux(client.post("/analyser", json={"url": URL, "langue": "auto"}))
 
     assert etapes(evenements)[-4:] == [
@@ -94,8 +77,8 @@ def test_pipeline_complet_avec_client_openai(client, ffmpeg, faux_telechargement
     ]
     assert evenements[-3]["texte"] == "Bonjour à tous."
     assert evenements[-1]["resultat"]["themes"] == ["accueil"]
-    transcription = faux_client.appels[0]
-    assert transcription[1] == {"model": "modele-transcription-test"}  # « auto » : pas de langue imposée
+    transcription = moteurs_openai.appels[0]
+    assert transcription[1] == {"model": "modele-transcription"}  # « auto » : pas de langue imposée
     assert transcription[2] > 0  # l'audio extrait par FFmpeg a bien été envoyé
 
 
@@ -111,12 +94,11 @@ def test_echec_du_telechargement_arrete_le_flux(client, monkeypatch):
     assert "login required" in evenements[-1]["message"]
 
 
-def test_erreur_de_l_api_openai_renvoyee_dans_le_flux(client, ffmpeg, faux_telechargement, faux_client, monkeypatch):
+def test_erreur_de_l_api_openai_renvoyee_dans_le_flux(client, ffmpeg, faux_telechargement, moteurs_openai):
     def quota_depasse(**options):
         raise RuntimeError("Error code: 429 - insufficient_quota")
 
-    faux_client.chat.completions.create = quota_depasse
-    monkeypatch.setattr(main, "creer_client", lambda: faux_client)
+    moteurs_openai.chat.completions.create = quota_depasse
 
     evenements = lire_flux(client.post("/analyser", json={"url": URL}))
 

@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml)
 
-Collez le lien d'un reel Instagram : SubSense télécharge la vidéo, en extrait la piste audio, la transcrit, puis demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style de communication, traits qui se dégagent du discours et public visé. L'interface affiche chaque étape au fur et à mesure.
+Donnez une vidéo ou un fichier audio, ou collez le lien d'un reel Instagram : SubSense en extrait la piste audio, la transcrit, puis demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style de communication, traits qui se dégagent du discours et public visé. L'interface affiche chaque étape au fur et à mesure.
 
-Projet d'étude full-stack : un pipeline média (yt-dlp → FFmpeg → reconnaissance vocale → LLM) derrière une API FastAPI en streaming, avec une interface React. Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
+Projet d'étude full-stack : un pipeline média (import ou yt-dlp → FFmpeg → reconnaissance vocale → LLM) derrière une API FastAPI en streaming, avec une interface React. Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
 
 ![Interface de SubSense : champ du lien Instagram, choix de la langue parlée et bouton Analyser](docs/capture-interface.png)
 
@@ -14,65 +14,72 @@ Projet d'étude full-stack : un pipeline média (yt-dlp → FFmpeg → reconnais
 
 | Étape | Module | Ce qui se passe |
 |---|---|---|
-| 1. Téléchargement | `backend/telechargement_video.py` | L'URL doit désigner une publication Instagram (reel, post ou IGTV) ; tout autre lien est refusé avant d'appeler yt-dlp. La vidéo (200 Mo au plus) est écrite dans un dossier temporaire propre à la requête. |
+| 1. Import | `backend/import_fichier.py` | Vidéo ou audio local de 200 Mo au plus, refusé si l'extension n'est pas acceptée. Aucun accès à Instagram. |
+| 1 bis. Téléchargement | `backend/telechargement_video.py` | L'URL doit désigner une publication Instagram (reel, post ou IGTV) ; tout autre lien est refusé avant d'appeler yt-dlp. La vidéo (200 Mo au plus) est écrite dans un dossier temporaire propre à la requête. |
 | 2. Audio | `backend/transcription_audio.py` | FFmpeg extrait la piste audio en AAC mono 16 kHz : assez pour la reconnaissance vocale, et sous la limite de 25 Mo de l'API jusqu'à une cinquantaine de minutes. |
-| 3. Transcription | `backend/transcription_audio.py` | API de transcription d'OpenAI (`whisper-1` par défaut), avec la langue choisie dans l'interface ou détection automatique. |
-| 4. Analyse | `backend/analyse_contenu.py` | Modèle de chat d'OpenAI (`gpt-4o-mini` par défaut) en mode JSON ; la réponse est validée et ramenée à six champs fixes. |
+| 3. Transcription | `backend/transcription_audio.py` | Au choix : faster-whisper sur le processeur (`small` en int8 par défaut, sans clé ni envoi à un tiers) ou l'API d'OpenAI (`whisper-1`). Un filtre écarte d'abord les fichiers sans parole. |
+| 4. Analyse | `backend/analyse_contenu.py` | Au choix : OpenAI (`gpt-4o-mini` par défaut) ou Gemini par Vertex AI, en mode JSON ; la réponse est validée et ramenée à six champs fixes. |
 
-Sans clé OpenAI, les étapes 1 et 2 s'exécutent et les étapes 3 et 4 sont signalées comme ignorées. Le dossier temporaire est supprimé à la fin du traitement, qu'il réussisse ou non.
+`backend/moteurs.py` choisit les moteurs d'après le `.env`. Sans aucune clé, la transcription se fait en local et seule l'analyse est signalée comme ignorée. Le dossier temporaire est supprimé à la fin du traitement, qu'il réussisse ou non.
+
+**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les crédits de sous-titrage que Whisper ajoute parfois en fin de texte. Les deux cas ont été rencontrés sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre.
 
 ### Architecture
 
 ```mermaid
 flowchart LR
-    UI["Interface<br/>React + Vite"] -- "POST /analyser<br/>{url, langue}" --> API["API FastAPI<br/>main.py"]
+    UI["Interface<br/>React + Vite"] -- "POST /analyser-fichier<br/>ou /analyser" --> API["API FastAPI<br/>main.py"]
     API -- "flux NDJSON<br/>une ligne par étape" --> UI
-    API --> T["1. Téléchargement<br/>yt-dlp"]
+    API --> I["1. Import<br/>fichier local"]
+    API --> T["1 bis. Téléchargement<br/>yt-dlp"]
+    I --> A
     T --> A["2. Audio<br/>FFmpeg, AAC mono 16 kHz"]
-    A --> W["3. Transcription<br/>API OpenAI, whisper-1"]
-    W --> L["4. Analyse<br/>LLM OpenAI, mode JSON"]
-    T -.-> D[("Dossier temporaire<br/>supprimé à la fin")]
+    A --> W["3. Transcription<br/>faster-whisper ou OpenAI"]
+    W --> L["4. Analyse<br/>OpenAI ou Gemini, mode JSON"]
+    I -.-> D[("Dossier temporaire<br/>supprimé à la fin")]
     A -.-> D
 ```
 
 ```
 frontend/  (React 19 + Vite)
-  src/App.jsx          formulaire, progression des étapes, transcription, cartes d'analyse
+  src/App.jsx          formulaire (fichier ou lien), progression des étapes, transcription, cartes d'analyse
   src/pipeline.js      appel de l'API et lecture du flux NDJSON (testé avec Vitest)
         │
-        │  POST /analyser {url, langue}  →  une ligne JSON par changement d'étape
+        │  POST /analyser-fichier (fichier, langue) ou /analyser {url, langue}  →  une ligne JSON par changement d'étape
         ▼
 backend/   (FastAPI)
-  main.py                   API : /analyser (flux NDJSON), /sante, /docs
+  main.py                   API : /analyser-fichier et /analyser (flux NDJSON), /sante, /docs
+  moteurs.py                choix des moteurs d'après le .env
+  import_fichier.py         contrôle et copie du fichier envoyé
   telechargement_video.py   validation de l'URL + yt-dlp
-  transcription_audio.py    FFmpeg + API de transcription
+  transcription_audio.py    FFmpeg, filtre de parole, faster-whisper ou API OpenAI
   analyse_contenu.py        prompt, appel du LLM, validation du JSON
-  tests/                    46 tests pytest
+  tests/                    72 tests pytest
+demo/                       fabrication des extraits libres et enregistrement de leur flux
 ```
 
-L'API répond en NDJSON (`application/x-ndjson`) plutôt qu'en un seul JSON final : l'interface lit le flux avec `fetch` et met à jour l'étape concernée à chaque ligne. Une analyse complète produit huit lignes de cette forme :
+L'API répond en NDJSON (`application/x-ndjson`) plutôt qu'en un seul JSON final : l'interface lit le flux avec `fetch` et met à jour l'étape concernée à chaque ligne. L'analyse d'un fichier produit sept lignes de cette forme (huit pour un lien, dont le téléchargement a un début et une fin) :
 
 ```
-{"etape": "telechargement", "statut": "en_cours"}
-{"etape": "telechargement", "statut": "termine", "taille_octets": …}
+{"etape": "import", "statut": "termine", "taille_octets": …}
 {"etape": "audio", "statut": "en_cours"}
 {"etape": "audio", "statut": "termine", "taille_octets": …}
-{"etape": "transcription", "statut": "en_cours", "modele": "whisper-1"}
+{"etape": "transcription", "statut": "en_cours", "moteur": "local", "modele": "small"}
 {"etape": "transcription", "statut": "termine", "texte": "…"}
-{"etape": "analyse", "statut": "en_cours", "modele": "gpt-4o-mini"}
+{"etape": "analyse", "statut": "en_cours", "moteur": "gemini", "modele": "google/gemini-3.5-flash"}
 {"etape": "analyse", "statut": "termine", "resultat": {"resume": "…", "themes": ["…"], "ton": "…", "style_communication": "…", "traits_percus": ["…"], "public_cible": "…"}}
 ```
 
-Une étape peut aussi finir en `"ignoree"` (pas de clé) ou en `"erreur"` avec un `"message"` ; le flux s'arrête alors. Une requête invalide (URL hors Instagram, code de langue inconnu) est refusée en amont avec une erreur HTTP 422.
+Une étape peut aussi finir en `"ignoree"` (pas de clé) ou en `"erreur"` avec un `"message"` ; le flux s'arrête alors. Une requête invalide (URL hors Instagram, code de langue inconnu) est refusée en amont avec une erreur HTTP 422 ; un fichier l'est en 415 (type) ou en 413 (taille).
 
 ## Installation
 
-Prérequis : Python 3.10 ou plus, Node.js 20 ou plus, [FFmpeg](https://ffmpeg.org/download.html) et, pour la transcription et l'analyse, une clé d'API OpenAI.
+Prérequis : Python 3.10 ou plus, Node.js 20 ou plus, [FFmpeg](https://ffmpeg.org/download.html) et, pour l'analyse seulement, une clé OpenAI ou Vertex AI. Le modèle `small` (environ 500 Mo) est téléchargé à la première transcription locale.
 
 ```bash
 git clone https://github.com/yanimohellebi26/instagram-video.git
 cd instagram-video
-cp .env.example .env              # puis renseigner OPENAI_API_KEY
+cp .env.example .env              # puis renseigner une clé, si vous en avez une
 
 # Backend
 cd backend
@@ -87,7 +94,7 @@ npm install
 npm run dev                       # http://localhost:5173
 ```
 
-`GET /sante` indique si FFmpeg est trouvé et si une clé OpenAI est configurée.
+`GET /sante` indique si FFmpeg est trouvé et quels moteurs seront utilisés.
 
 ### Configuration
 
@@ -95,16 +102,23 @@ Toutes les variables se règlent dans le `.env` à la racine (voir [`.env.exampl
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `OPENAI_API_KEY` | vide | Active la transcription et l'analyse. |
+| `MOTEUR_TRANSCRIPTION` | `auto` | `local`, `openai`, ou `auto` : OpenAI si sa clé est présente, sinon local. |
+| `WHISPER_LOCAL_MODEL` | `small` | Modèle faster-whisper (`tiny`, `base`, `small`…). |
+| `FILTRE_PAROLE` | `1` | `0` pour transcrire même sans parole détectée. |
+| `MOTEUR_ANALYSE` | `auto` | `openai`, `gemini`, ou `auto` : la première clé présente. |
+| `OPENAI_API_KEY` | vide | Active OpenAI. |
 | `OPENAI_TRANSCRIPTION_MODEL` | `whisper-1` | Modèle de transcription. |
 | `OPENAI_ANALYSIS_MODEL` | `gpt-4o-mini` | Modèle de chat (doit accepter le mode JSON). |
+| `VERTEX_API_KEY`, `VERTEX_PROJECT` | vide | Activent Gemini par Vertex AI. |
+| `VERTEX_LOCATION` | `global` | Région Vertex AI. |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Modèle Gemini. |
 | `FFMPEG_BIN` | `ffmpeg` | Chemin de FFmpeg s'il n'est pas dans le `PATH`. |
 | `CORS_ORIGINS` | `http://localhost:5173` | Origines autorisées à appeler l'API. |
 | `VITE_API_URL` | `http://localhost:8000` | Adresse de l'API vue par l'interface. |
 
 ## Utilisation
 
-Dans l'interface : collez le lien d'une publication (`https://www.instagram.com/reel/…`), choisissez la langue parlée ou laissez la détection automatique, puis cliquez sur **Analyser**.
+Dans l'interface : choisissez un fichier local, ou collez le lien d'une publication (`https://www.instagram.com/reel/…`), choisissez la langue parlée ou laissez la détection automatique, puis cliquez sur **Analyser**.
 
 Sans interface :
 
@@ -112,6 +126,9 @@ Sans interface :
 curl -N -X POST http://localhost:8000/analyser \
   -H 'Content-Type: application/json' \
   -d '{"url": "https://www.instagram.com/reel/<identifiant>/", "langue": "fr"}'
+
+curl -N -X POST http://localhost:8000/analyser-fichier \
+  -F fichier=@frontend/public/demo/phare.mp3 -F langue=fr
 ```
 
 ## Tests et qualité
@@ -125,15 +142,23 @@ pytest -q && ruff check . && ruff format --check .
 npm test && npm run lint && npm run build
 ```
 
-- **Backend, 46 tests pytest.** Validation des URL (formats acceptés, domaines voisins, schémas refusés) ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique générée pendant les tests (format de sortie vérifié : AAC, mono, 16 kHz) ; transcription et analyse avec un faux client OpenAI ; flux complet de `POST /analyser` dans quatre cas : sans clé, avec clé, échec du téléchargement, erreur de l'API OpenAI. Aucun test n'accède à Instagram ni à OpenAI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
-- **Interface, 8 tests Vitest** sur la lecture du flux NDJSON (lignes coupées entre deux paquets réseau), la mise à jour des étapes et les messages d'erreur.
+- **Backend, 72 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
+- **Interface, 10 tests Vitest** sur la lecture du flux NDJSON (lignes coupées entre deux paquets réseau), l'envoi d'un fichier, la mise à jour des étapes et les messages d'erreur.
 - **CI GitHub Actions** : ruff et pytest sous Python 3.10 et 3.13, puis ESLint, Vitest et build de production.
 
 ## État du projet et limites
 
-Ce qui est vérifié : les tests ci-dessus passent ; le backend et l'interface se lancent ; l'API valide les entrées et enchaîne les étapes comme décrit.
+**Exécution complète du 22 décembre 2026.** Trois extraits dont ce dépôt a les droits ont traversé tout le pipeline, sans Instagram ni clé OpenAI : faster-whisper `small` sur processeur, puis Gemini 3.5 Flash. Les flux obtenus sont versionnés dans `frontend/public/demo/`.
 
-Ce qui ne l'est pas : aucune analyse de bout en bout sur une vraie vidéo Instagram avec une vraie clé OpenAI n'a été faite dans le cadre de cette mise à niveau, et la qualité des transcriptions et des analyses n'a pas été mesurée. Le dépôt ne donne donc aucun chiffre de précision.
+| Extrait | Durée | Transcription | Analyse |
+|---|---|---|---|
+| `phare.mp3`, fiction en français, voix de synthèse | 24 s | Juste sauf « trois mois t'ont volé » pour « trois mouettes ont volé » et « une moite vexée » pour « une mouette vexée » | Six champs ; le résumé rétablit les mouettes d'après le contexte |
+| `renard.mp3`, fable d'Ésope en anglais, voix de synthèse | 18 s | Juste, à une graphie près (*trellized*) | Six champs |
+| `musique.mp3`, sans parole | 14 s | Vide, comme attendu | « Aucun propos à analyser », sans appel au LLM |
+
+Le premier extrait, converti en vidéo MP4, est aussi passé par `POST /analyser-fichier` sur un vrai serveur.
+
+Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). Ces trois extraits montrent que le pipeline marche, pas sa précision : la qualité des transcriptions et des analyses n'a pas été mesurée, et une voix de synthèse sans bruit est un cas facile.
 
 Limites connues :
 
@@ -148,7 +173,7 @@ Ce dépôt est un projet d'étude. Avant de l'utiliser sur une vidéo, lisez cec
 
 - **Conditions d'utilisation d'Instagram.** Les [conditions d'utilisation d'Instagram](https://help.instagram.com/581066165581870) interdisent de collecter des informations de façon automatisée sans l'autorisation expresse de Meta. Télécharger une vidéo avec `yt-dlp` peut donc les enfreindre, même si la vidéo est publique. Le projet ne fournit aucune autorisation de ce type : c'est à vous de vérifier que votre usage est permis.
 - **Droit d'auteur.** Une vidéo appartient à son auteur. N'analysez que des vidéos dont vous êtes l'auteur ou pour lesquelles vous avez l'accord de l'ayant droit, et ne redistribuez ni la vidéo, ni l'audio, ni la transcription.
-- **Données personnelles (RGPD).** La voix, l'image et les propos d'une personne identifiable sont des données personnelles ; en déduire des traits de personnalité est un profilage. Ne le faites pas sans base légale (par exemple le consentement de la personne filmée). L'audio et la transcription sont envoyés à OpenAI, qui les traite selon ses propres conditions.
+- **Données personnelles (RGPD).** La voix, l'image et les propos d'une personne identifiable sont des données personnelles ; en déduire des traits de personnalité est un profilage. Ne le faites pas sans base légale (par exemple le consentement de la personne filmée). Avec le moteur `local`, l'audio reste sur votre machine ; avec `openai`, il est envoyé à OpenAI. L'analyse envoie toujours la transcription à OpenAI ou à Google, qui la traitent selon leurs propres conditions.
 - **Comptes privés.** L'outil ne contourne aucune restriction d'accès : il ne gère ni connexion ni cookies, et ne doit pas servir à récupérer un contenu privé.
 - **Aucune conservation.** Le backend travaille dans un dossier temporaire supprimé à la fin de chaque analyse ; il ne garde ni vidéo, ni audio, ni transcription. Le `.gitignore` exclut aussi les fichiers `.mp4`, `.m4a`, `.wav` et `.webm`.
 
@@ -156,7 +181,7 @@ Ce texte n'est pas un avis juridique.
 
 ## Technologies
 
-Python · FastAPI · yt-dlp · FFmpeg · API OpenAI (Whisper, GPT) · React 19 · Vite · pytest · Vitest · GitHub Actions
+Python · FastAPI · yt-dlp · FFmpeg · faster-whisper · Silero VAD · API OpenAI · Gemini (Vertex AI) · React 19 · Vite · pytest · Vitest · GitHub Actions
 
 ## Licence
 

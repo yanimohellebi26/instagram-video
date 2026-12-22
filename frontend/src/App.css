@@ -31,6 +31,33 @@
   border-radius: 14px;
 }
 
+.sources {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sources legend {
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}
+
+.sources label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.sources input {
+  accent-color: var(--accent);
+}
+
 .champ {
   display: flex;
   flex-direction: column;

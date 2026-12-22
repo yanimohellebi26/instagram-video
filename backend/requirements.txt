@@ -3,4 +3,7 @@ uvicorn[standard]>=0.34
 # yt-dlp doit rester à jour : les extracteurs Instagram changent souvent.
 yt-dlp>=2025.3.27
 openai>=1.40
+# Transcription locale sur CPU et détection de parole (Silero), sans PyTorch.
+faster-whisper>=1.1
+python-multipart>=0.0.18
 python-dotenv>=1.0

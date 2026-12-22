@@ -1,11 +1,28 @@
-"""Extraction de la piste audio (FFmpeg) et transcription (API OpenAI)."""
+"""Extraction de la piste audio (FFmpeg) et transcription (faster-whisper ou API OpenAI)."""
 
 import os
+import re
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 # Limite de taille d'un fichier envoyé à l'API de transcription d'OpenAI.
 TAILLE_MAX_API_OCTETS = 25 * 1024 * 1024
+
+# En dessous de cette durée cumulée, le détecteur confond facilement une attaque
+# musicale avec une syllabe.
+PAROLE_MIN_SECONDES = 1.0
+
+# Crédits de sous-titrage que Whisper ajoute parfois sans qu'ils soient prononcés :
+# ils viennent des sous-titres de ses données d'entraînement.
+CREDITS_INVENTES = re.compile(
+    r"\s*(?:"
+    r"sous-titres? (?:réalisés?|faits?|créés?) par (?:la communauté d['’])?amara\.org"
+    r"|sous-titrage (?:st['’] ?501|société radio-canada)"
+    r"|subtitles by the amara\.org community"
+    r")\s*\.?\s*$",
+    re.IGNORECASE,
+)
 
 
 class ErreurAudio(RuntimeError):
@@ -31,6 +48,9 @@ def extraire_audio(video: Path, audio: Path | None = None) -> Path:
         "-loglevel",
         "error",
         "-y",
+        # Un fichier importé ne doit pas pouvoir faire ouvrir une adresse réseau à FFmpeg.
+        "-protocol_whitelist",
+        "file",
         "-i",
         str(video),
         "-vn",
@@ -44,14 +64,44 @@ def extraire_audio(video: Path, audio: Path | None = None) -> Path:
         "64k",
         str(audio),
     ]
+    lancer_ffmpeg(commande)
+    return audio
+
+
+def lancer_ffmpeg(commande: list[str]) -> bytes:
+    """Exécute FFmpeg et renvoie sa sortie standard."""
     try:
-        subprocess.run(commande, check=True, capture_output=True, text=True)
+        return subprocess.run(commande, check=True, capture_output=True).stdout
     except FileNotFoundError as erreur:
         raise ErreurAudio("FFmpeg est introuvable : installez-le ou renseignez FFMPEG_BIN.") from erreur
     except subprocess.CalledProcessError as erreur:
-        detail = (erreur.stderr or "").strip().splitlines()
+        detail = (erreur.stderr or b"").decode(errors="replace").strip().splitlines()
         raise ErreurAudio("Extraction audio impossible" + (f" : {detail[-1]}" if detail else ".")) from erreur
-    return audio
+
+
+def lire_echantillons(audio: Path):
+    """Décode `audio` en échantillons flottants mono 16 kHz, l'entrée de Whisper.
+
+    FFmpeg s'en charge plutôt que le décodeur de faster-whisper, qui dépend de
+    PyAV et échoue avec ses versions récentes.
+    """
+    import numpy as np
+
+    commande = [
+        binaire_ffmpeg(),
+        "-loglevel",
+        "error",
+        "-i",
+        str(audio),
+        "-f",
+        "s16le",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-",
+    ]
+    return np.frombuffer(lancer_ffmpeg(commande), dtype=np.int16).astype(np.float32) / 32768
 
 
 def transcrire(audio: Path, client, modele: str, langue: str | None = None) -> str:
@@ -70,3 +120,38 @@ def transcrire(audio: Path, client, modele: str, langue: str | None = None) -> s
     with audio.open("rb") as fichier:
         reponse = client.audio.transcriptions.create(file=fichier, **options)
     return reponse.text.strip()
+
+
+@lru_cache(maxsize=1)
+def charger_modele_local(modele: str):
+    """Charge un modèle Whisper en int8 sur CPU (téléchargé au premier appel)."""
+    from faster_whisper import WhisperModel
+
+    return WhisperModel(modele, device="cpu", compute_type="int8", cpu_threads=4)
+
+
+def contient_parole(audio: Path) -> bool:
+    """Indique si le détecteur Silero trouve au moins `PAROLE_MIN_SECONDES` de parole."""
+    from faster_whisper.vad import get_speech_timestamps
+
+    passages = get_speech_timestamps(lire_echantillons(audio))
+    return sum(p["end"] - p["start"] for p in passages) >= PAROLE_MIN_SECONDES * 16000
+
+
+def retirer_credits(texte: str) -> str:
+    """Retire en fin de texte un crédit de sous-titrage inventé par Whisper."""
+    return CREDITS_INVENTES.sub("", texte).strip()
+
+
+def transcrire_local(audio: Path, modele: str, langue: str | None = None, filtre_parole: bool = True) -> str:
+    """Transcrit `audio` sur la machine, sans clé ni envoi à un tiers.
+
+    `filtre_parole` retire les passages sans parole avant la transcription.
+    """
+    segments, _ = charger_modele_local(modele).transcribe(
+        lire_echantillons(audio),
+        language=langue,
+        vad_filter=filtre_parole,
+        condition_on_previous_text=False,
+    )
+    return " ".join(segment.text.strip() for segment in segments).strip()

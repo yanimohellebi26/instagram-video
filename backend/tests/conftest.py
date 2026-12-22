@@ -4,6 +4,10 @@ import subprocess
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
+
+import main
+from moteurs import Moteur
 
 
 @pytest.fixture(scope="session")
@@ -92,3 +96,40 @@ class FauxClientOpenAI:
 @pytest.fixture
 def faux_client():
     return FauxClientOpenAI()
+
+
+VARIABLES = (
+    "OPENAI_API_KEY",
+    "OPENAI_TRANSCRIPTION_MODEL",
+    "OPENAI_ANALYSIS_MODEL",
+    "VERTEX_API_KEY",
+    "VERTEX_PROJECT",
+    "VERTEX_LOCATION",
+    "GEMINI_MODEL",
+    "MOTEUR_TRANSCRIPTION",
+    "MOTEUR_ANALYSE",
+    "WHISPER_LOCAL_MODEL",
+    "FILTRE_PAROLE",
+)
+
+
+@pytest.fixture
+def environnement_vide(monkeypatch):
+    """Un `.env` local ne doit ni changer un résultat ni déclencher un appel facturé."""
+    for variable in VARIABLES:
+        monkeypatch.delenv(variable, raising=False)
+
+
+@pytest.fixture
+def client(environnement_vide, monkeypatch):
+    """API sans clé ; la transcription locale est simulée (aucun modèle téléchargé)."""
+    monkeypatch.setattr(main, "contient_parole", lambda audio: True)
+    monkeypatch.setattr(main, "transcrire_local", lambda audio, modele, langue, filtre: f"local {modele} {langue}")
+    return TestClient(main.app)
+
+
+@pytest.fixture
+def moteurs_openai(monkeypatch, faux_client):
+    monkeypatch.setattr(main, "moteur_transcription", lambda: Moteur("openai", "modele-transcription", faux_client))
+    monkeypatch.setattr(main, "moteur_analyse", lambda: Moteur("openai", "modele-analyse", faux_client))
+    return faux_client

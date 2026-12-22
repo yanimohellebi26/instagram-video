@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
-import { ETAPES, appliquerEvenement, etatInitial, lancerAnalyse } from './pipeline.js'
+import { appliquerEvenement, etapesPour, etatInitial, lancerAnalyse } from './pipeline.js'
 import './App.css'
 
 const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
+
+const FORMATS = '.mp4,.mov,.webm,.mkv,.m4a,.mp3,.wav,.ogg,.opus,.flac,.aac'
 
 const LANGUES = [
   ['auto', 'Détection automatique'],
@@ -76,30 +78,65 @@ function Analyse({ resultat }) {
   )
 }
 
+function Resultats({ source, etapes }) {
+  const demarre = Object.values(etapes).some((e) => e.statut !== 'attente')
+  const transcription = etapes.transcription.texte
+  const analyse = etapes.analyse.resultat
+  return (
+    <>
+      {demarre && (
+        <ol className="etapes" aria-live="polite">
+          {etapesPour(source).map(({ id, libelle }) => <Etape key={id} libelle={libelle} etat={etapes[id]} />)}
+        </ol>
+      )}
+
+      {transcription != null && (
+        <section className="bloc">
+          <h2>Transcription</h2>
+          <blockquote className="transcription">{transcription || '(aucune parole détectée)'}</blockquote>
+        </section>
+      )}
+
+      {analyse && (
+        <section className="bloc">
+          <h2>Analyse</h2>
+          <Analyse resultat={analyse} />
+        </section>
+      )}
+    </>
+  )
+}
+
 export default function App() {
+  const [source, setSource] = useState('fichier')
+  const [fichier, setFichier] = useState(null)
   const [url, setUrl] = useState('')
   const [langue, setLangue] = useState('auto')
-  const [etapes, setEtapes] = useState(etatInitial)
+  const [etapes, setEtapes] = useState(() => etatInitial('fichier'))
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState(null)
   const annulation = useRef(null)
 
-  const demarre = Object.values(etapes).some((e) => e.statut !== 'attente')
-  const transcription = etapes.transcription.texte
-  const analyse = etapes.analyse.resultat
+  function choisirSource(nouvelle) {
+    annulation.current?.abort()
+    setSource(nouvelle)
+    setEtapes(etatInitial(nouvelle))
+    setErreur(null)
+    setEnCours(false)
+  }
 
   async function soumettre(evt) {
     evt.preventDefault()
     annulation.current?.abort()
     const controleur = new AbortController()
     annulation.current = controleur
-    setEtapes(etatInitial())
+    setEtapes(etatInitial(source))
     setErreur(null)
     setEnCours(true)
     try {
       await lancerAnalyse({
         apiUrl: API_URL,
-        url: url.trim(),
+        ...(source === 'fichier' ? { fichier } : { url: url.trim() }),
         langue,
         signal: controleur.signal,
         surEvenement: (e) => setEtapes((courant) => appliquerEvenement(courant, e)),
@@ -117,20 +154,43 @@ export default function App() {
     <div className="page">
       <header className="entete">
         <h1>SubSense</h1>
-        <p>Transcription et analyse du discours d'une vidéo Instagram.</p>
+        <p>Transcription et analyse du discours d'une courte vidéo.</p>
       </header>
 
       <form className="formulaire" onSubmit={soumettre}>
-        <label className="champ champ--url">
-          <span>Lien de la publication</span>
-          <input
-            type="url"
-            required
-            placeholder="https://www.instagram.com/reel/…"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
-        </label>
+        <fieldset className="sources">
+          <legend>Source</legend>
+          {[['fichier', 'Fichier local'], ['lien', 'Lien Instagram']].map(([id, nom]) => (
+            <label key={id}>
+              <input type="radio" name="source" checked={source === id} onChange={() => choisirSource(id)} />
+              {nom}
+            </label>
+          ))}
+        </fieldset>
+        {source === 'fichier' ? (
+          <label className="champ champ--url">
+            <span>Vidéo ou audio (200 Mo au plus)</span>
+            <input
+              key="fichier"
+              type="file"
+              required
+              accept={FORMATS}
+              onChange={(e) => setFichier(e.target.files[0] ?? null)}
+            />
+          </label>
+        ) : (
+          <label className="champ champ--url">
+            <span>Lien de la publication</span>
+            <input
+              key="lien"
+              type="url"
+              required
+              placeholder="https://www.instagram.com/reel/…"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </label>
+        )}
         <label className="champ">
           <span>Langue parlée</span>
           <select value={langue} onChange={(e) => setLangue(e.target.value)}>
@@ -142,25 +202,7 @@ export default function App() {
 
       {erreur && <p className="alerte" role="alert">{erreur}</p>}
 
-      {demarre && (
-        <ol className="etapes" aria-live="polite">
-          {ETAPES.map(({ id, libelle }) => <Etape key={id} libelle={libelle} etat={etapes[id]} />)}
-        </ol>
-      )}
-
-      {transcription != null && (
-        <section className="bloc">
-          <h2>Transcription</h2>
-          <blockquote className="transcription">{transcription || '(aucune parole détectée)'}</blockquote>
-        </section>
-      )}
-
-      {analyse && (
-        <section className="bloc">
-          <h2>Analyse</h2>
-          <Analyse resultat={analyse} />
-        </section>
-      )}
+      <Resultats source={source} etapes={etapes} />
 
       <footer className="pied">
         N'analysez que des vidéos dont vous détenez les droits ou avec l'accord des personnes filmées :

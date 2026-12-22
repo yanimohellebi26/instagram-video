@@ -18,6 +18,9 @@ __pycache__/
 *.wav
 *.webm
 
+# Voix de synthèse, corpus et modèles téléchargés
+.travail/
+
 # 📦 Node modules (frontend)
 frontend/node_modules/
 
