@@ -14,7 +14,7 @@ Short social media videos pack a lot into a few seconds. SubSense turns one into
 - **Frontend**: React, Vite
 - **Media**: yt-dlp, FFmpeg
 - **AI/ML**: faster-whisper or OpenAI API (speech-to-text), Silero (speech filter), OpenAI or Gemini in JSON mode (analysis)
-- **Quality**: pytest (72 tests), Vitest (22 tests), Ruff, ESLint, GitHub Actions
+- **Quality**: pytest (84 tests), Vitest (22 tests), Ruff, ESLint, GitHub Actions
 
 ## Key Features
 - Local file import (type and size checks)

@@ -24,7 +24,7 @@ Projet d'étude full-stack : un pipeline média (import ou yt-dlp → FFmpeg →
 
 `backend/moteurs.py` choisit les moteurs d'après le `.env`. Sans aucune clé, la transcription se fait en local et seule l'analyse est signalée comme ignorée. Le dossier temporaire est supprimé à la fin du traitement, qu'il réussisse ou non.
 
-**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les crédits de sous-titrage que Whisper ajoute parfois en fin de texte. Les deux cas ont été rencontrés sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre.
+**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les segments que Whisper juge lui-même sans parole et peu vraisemblables, et les crédits de sous-titrage qu'il ajoute parfois en fin de texte. Avec l'API d'OpenAI, seuls le premier et le dernier contrôle s'appliquent. Les deux cas ont été rencontrés sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre. Ses seuils ont été réglés sur 18 extraits seulement : il réduit le risque de texte inventé, sans l'exclure.
 
 ### Architecture
 
@@ -58,8 +58,9 @@ backend/   (FastAPI)
   telechargement_video.py   validation de l'URL + yt-dlp
   transcription_audio.py    FFmpeg, filtre de parole, faster-whisper ou API OpenAI
   analyse_contenu.py        prompt, appel du LLM, validation du JSON
-  tests/                    72 tests pytest
+  tests/                    84 tests pytest
 demo/                       fabrication des extraits libres et enregistrement de leur flux
+evaluation/                 mesure du taux d'erreur et du texte inventé (script prêt)
 ```
 
 L'API répond en NDJSON (`application/x-ndjson`) plutôt qu'en un seul JSON final : l'interface lit le flux avec `fetch` et met à jour l'étape concernée à chaque ligne. L'analyse d'un fichier produit sept lignes de cette forme (huit pour un lien, dont le téléchargement a un début et une fin) :
@@ -164,7 +165,7 @@ pytest -q && ruff check . && ruff format --check .
 npm test && npm run lint && npm run build
 ```
 
-- **Backend, 72 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
+- **Backend, 84 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
 - **Interface, 22 tests Vitest** sur la lecture du flux NDJSON (lignes coupées entre deux paquets réseau), l'envoi d'un fichier, la mise à jour des étapes, les messages d'erreur et la démo (chaque enregistrement est rejoué dans la page jusqu'à l'analyse).
 - **CI GitHub Actions** : ruff et pytest sous Python 3.10 et 3.13, puis ESLint, Vitest et build de production.
 
@@ -180,7 +181,7 @@ npm test && npm run lint && npm run build
 
 Le premier extrait, converti en vidéo MP4, est aussi passé par `POST /analyser-fichier` sur un vrai serveur.
 
-Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). Ces trois extraits montrent que le pipeline marche, pas sa précision : la qualité des transcriptions et des analyses n'a pas été mesurée, et une voix de synthèse sans bruit est un cas facile.
+Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). Ces trois extraits montrent que le pipeline marche, pas sa précision : la qualité des transcriptions et des analyses n'a pas été mesurée, et une voix de synthèse sans bruit est un cas facile. Le script de mesure est prêt dans [`evaluation/`](evaluation/README.md), mais le calcul complet reste à faire.
 
 Limites connues :
 

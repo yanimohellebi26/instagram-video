@@ -13,6 +13,11 @@ TAILLE_MAX_API_OCTETS = 25 * 1024 * 1024
 # musicale avec une syllabe.
 PAROLE_MIN_SECONDES = 1.0
 
+# Segment que Whisper juge lui-même sans parole et peu probable. Seuils réglés sur
+# 18 extraits (musique : 0,81 et -0,78 au plus près ; parole : 0,29 au plus haut).
+SANS_PAROLE_MIN = 0.6
+VRAISEMBLANCE_MAX = -0.7
+
 # Crédits de sous-titrage que Whisper ajoute parfois sans qu'ils soient prononcés :
 # ils viennent des sous-titres de ses données d'entraînement.
 CREDITS_INVENTES = re.compile(
@@ -146,7 +151,8 @@ def retirer_credits(texte: str) -> str:
 def transcrire_local(audio: Path, modele: str, langue: str | None = None, filtre_parole: bool = True) -> str:
     """Transcrit `audio` sur la machine, sans clé ni envoi à un tiers.
 
-    `filtre_parole` retire les passages sans parole avant la transcription.
+    `filtre_parole` retire les passages sans parole avant la transcription, puis
+    les segments que le modèle juge probablement inventés.
     """
     segments, _ = charger_modele_local(modele).transcribe(
         lire_echantillons(audio),
@@ -154,4 +160,8 @@ def transcrire_local(audio: Path, modele: str, langue: str | None = None, filtre
         vad_filter=filtre_parole,
         condition_on_previous_text=False,
     )
-    return " ".join(segment.text.strip() for segment in segments).strip()
+    return " ".join(s.text.strip() for s in segments if not (filtre_parole and est_invente(s))).strip()
+
+
+def est_invente(segment) -> bool:
+    return segment.no_speech_prob > SANS_PAROLE_MIN and segment.avg_logprob < VRAISEMBLANCE_MAX

@@ -1,5 +1,6 @@
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,6 +12,7 @@ from transcription_audio import (
     lire_echantillons,
     retirer_credits,
     transcrire,
+    transcrire_local,
 )
 
 
@@ -113,3 +115,16 @@ def test_parole_et_musique_distinguees(ffmpeg):
 )
 def test_credits_de_sous_titrage_retires(texte, attendu):
     assert retirer_credits(texte) == attendu
+
+
+@pytest.mark.parametrize("filtre, attendu", [(True, "Bonjour. À demain."), (False, "Bonjour. You À demain.")])
+def test_segment_juge_sans_parole_retire(ffmpeg, video_synthetique, monkeypatch, filtre, attendu):
+    segments = [
+        SimpleNamespace(text=" Bonjour.", no_speech_prob=0.04, avg_logprob=-0.25),
+        SimpleNamespace(text=" You", no_speech_prob=0.87, avg_logprob=-0.94),
+        # Peu vraisemblable, mais prononcé : gardé.
+        SimpleNamespace(text=" À demain.", no_speech_prob=0.1, avg_logprob=-0.9),
+    ]
+    modele = SimpleNamespace(transcribe=lambda audio, **options: (iter(segments), None))
+    monkeypatch.setattr(transcription_audio, "charger_modele_local", lambda nom: modele)
+    assert transcrire_local(video_synthetique, "small", "fr", filtre) == attendu
