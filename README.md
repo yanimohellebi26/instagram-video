@@ -2,13 +2,15 @@
 
 [![CI](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml)
 
+**Démo : [subsense-six.vercel.app](https://subsense-six.vercel.app)** — trois extraits libres de droits, résultats enregistrés, sans backend ni clé.
+
 Donnez une vidéo ou un fichier audio, ou collez le lien d'un reel Instagram : SubSense en extrait la piste audio, la transcrit, puis demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style de communication, traits qui se dégagent du discours et public visé. L'interface affiche chaque étape au fur et à mesure.
 
 Projet d'étude full-stack : un pipeline média (import ou yt-dlp → FFmpeg → reconnaissance vocale → LLM) derrière une API FastAPI en streaming, avec une interface React. Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
 
 ![Interface de SubSense : champ du lien Instagram, choix de la langue parlée et bouton Analyser](docs/capture-interface.png)
 
-*Capture de l'interface au démarrage (build de production, Chrome headless). Pendant une analyse, la liste des étapes s'affiche sous le formulaire, puis la transcription et les cartes d'analyse.*
+*Capture de l'interface au démarrage, prise avant l'ajout de l'import de fichier : le formulaire propose maintenant aussi « Fichier local ». Pendant une analyse, la liste des étapes s'affiche sous le formulaire, puis la transcription et les cartes d'analyse.*
 
 ## Fonctionnement
 
@@ -42,7 +44,9 @@ flowchart LR
 
 ```
 frontend/  (React 19 + Vite)
-  src/App.jsx          formulaire (fichier ou lien), progression des étapes, transcription, cartes d'analyse
+  src/App.jsx          formulaire (fichier ou lien)
+  src/Resultats.jsx    étapes, transcription et cartes d'analyse
+  src/Demo.jsx         page publique en relecture (src/demo.js rejoue les flux enregistrés)
   src/pipeline.js      appel de l'API et lecture du flux NDJSON (testé avec Vitest)
         │
         │  POST /analyser-fichier (fichier, langue) ou /analyser {url, langue}  →  une ligne JSON par changement d'étape
@@ -131,6 +135,24 @@ curl -N -X POST http://localhost:8000/analyser-fichier \
   -F fichier=@frontend/public/demo/phare.mp3 -F langue=fr
 ```
 
+## Démo en relecture
+
+La page publique rejoue, au rythme d'origine, les flux NDJSON d'exécutions réelles : aucun modèle n'y tourne et rien n'y est envoyé. Les erreurs de transcription sont laissées et signalées.
+
+| Extrait | Texte ou musique | Voix |
+|---|---|---|
+| `phare` | Fiction écrite pour ce dépôt, personnage inventé (MIT) | Synthèse [Piper](https://github.com/OHF-Voice/piper1-gpl) `fr_FR-siwis-medium`, corpus [SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) (CC BY 4.0) |
+| `renard` | Ésope, traduction de G. F. Townsend, 1867 (domaine public) | Synthèse Piper `en_US-ljspeech-medium`, corpus [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) (domaine public) |
+| `musique` | Arpèges calculés par `demo/generer_extraits.py` (MIT) | Aucune |
+
+```bash
+python demo/generer_extraits.py <dossier_des_voix> ffmpeg   # refaire les extraits (pip install piper-tts)
+python demo/enregistrer.py                                  # refaire les flux, avec une clé d'analyse
+cd frontend && npm run build:demo                           # construire la page
+```
+
+Déploiement : `npx vercel deploy --prod` depuis la racine. `.vercelignore` n'envoie que `frontend/` ; contrôlez la liste avec `--dry` avant tout envoi.
+
 ## Tests et qualité
 
 ```bash
@@ -143,7 +165,7 @@ npm test && npm run lint && npm run build
 ```
 
 - **Backend, 72 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
-- **Interface, 10 tests Vitest** sur la lecture du flux NDJSON (lignes coupées entre deux paquets réseau), l'envoi d'un fichier, la mise à jour des étapes et les messages d'erreur.
+- **Interface, 22 tests Vitest** sur la lecture du flux NDJSON (lignes coupées entre deux paquets réseau), l'envoi d'un fichier, la mise à jour des étapes, les messages d'erreur et la démo (chaque enregistrement est rejoué dans la page jusqu'à l'analyse).
 - **CI GitHub Actions** : ruff et pytest sous Python 3.10 et 3.13, puis ESLint, Vitest et build de production.
 
 ## État du projet et limites
