@@ -4,6 +4,8 @@
 
 **Démo : [subsense-six.vercel.app](https://subsense-six.vercel.app)** — déposez une vidéo ou un son, ou parlez au micro (2 minutes au plus). Trois extraits libres de droits, enregistrés d'avance, se consultent sans appel au modèle, y compris quand l'analyse en direct est coupée.
 
+> Au 23 décembre 2026, l'analyse en direct n'est pas encore activée sur la démo : la clé du modèle n'y est pas configurée. La page présente les trois extraits, et la version en ligne complète se lance [sur votre machine](#installation).
+
 SubSense transcrit une courte vidéo, cale le texte sur le son et demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style et public visé. Le résultat se lit sur une bande rythmo, le ruban des studios de doublage : la forme d'onde et les mots défilent sous une barre fixe, et l'analyse est notée en marge des phrases.
 
 Projet d'étude full-stack, en deux versions qui partagent la même interface React : une version en ligne (Gemini derrière une fonction Vercel) et une version à installer (FastAPI, yt-dlp, FFmpeg, faster-whisper ou OpenAI). Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
