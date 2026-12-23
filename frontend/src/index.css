@@ -532,6 +532,19 @@ h1 {
   max-width: 46em;
 }
 
+/* La bande reste visible pendant qu'on lit le texte ou qu'on touche une phrase. */
+@media (min-height: 600px) {
+  .bande {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .passage button {
+    scroll-margin-top: 270px;
+  }
+}
+
 @media (max-width: 860px) {
   .accueil {
     grid-template-columns: 1fr;
