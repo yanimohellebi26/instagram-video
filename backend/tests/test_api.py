@@ -61,6 +61,7 @@ def test_sans_cle_transcription_locale_et_analyse_ignoree(client, ffmpeg, faux_t
         ("analyse", "ignoree"),
     ]
     assert evenements[5]["texte"] == "local small fr"
+    assert evenements[5]["segments"][0]["fin_s"] == 1.0
     assert evenements[3]["taille_octets"] > 0
     # Le dossier de travail (vidéo + audio) est supprimé à la fin du flux.
     assert not faux_telechargement[0].exists()
@@ -76,6 +77,7 @@ def test_pipeline_complet_avec_client_openai(client, ffmpeg, faux_telechargement
         ("analyse", "termine"),
     ]
     assert evenements[-3]["texte"] == "Bonjour à tous."
+    assert "segments" not in evenements[-3]  # l'API d'OpenAI est appelée sans horodatage
     assert evenements[-1]["resultat"]["themes"] == ["accueil"]
     transcription = moteurs_openai.appels[0]
     assert transcription[1] == {"model": "modele-transcription"}  # « auto » : pas de langue imposée

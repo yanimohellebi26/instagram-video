@@ -1,6 +1,7 @@
 // Logique du pipeline côté interface : lecture du flux NDJSON renvoyé par
-// `POST /analyser` ou `POST /analyser-fichier` et mise à jour de l'état des étapes. Sans dépendance à
-// React, pour pouvoir être testée seule.
+// le backend (`/analyser`, `/analyser-fichier`) ou par la fonction en ligne
+// (`/api/analyser`), et mise à jour de l'état des étapes. Sans dépendance à React,
+// pour pouvoir être testée seule.
 
 // La première étape dépend de la source : un lien se télécharge, un fichier s'importe.
 export const PREMIERE_ETAPE = {
@@ -58,15 +59,12 @@ function requete({ url, fichier, langue }) {
   return ['/analyser-fichier', { body: corps }]
 }
 
-// Envoie un lien ou un fichier à analyser et appelle `surEvenement` à chaque ligne reçue.
-export async function lancerAnalyse({ apiUrl, url, fichier, langue, surEvenement, signal }) {
-  const [chemin, options] = requete({ url, fichier, langue })
-  const reponse = await fetch(`${apiUrl}${chemin}`, { method: 'POST', signal, ...options })
+/** Lit une réponse NDJSON et appelle `surEvenement` à chaque ligne ; lève une erreur lisible si l'API a refusé. */
+async function lireFlux(reponse, surEvenement) {
   if (!reponse.ok) {
     const corps = await reponse.json().catch(() => null)
     throw new Error(messageErreurHttp(reponse.status, corps))
   }
-
   const lecteur = reponse.body.getReader()
   const decodeur = new TextDecoder()
   let tampon = ''
@@ -77,5 +75,32 @@ export async function lancerAnalyse({ apiUrl, url, fichier, langue, surEvenement
     evenements.forEach(surEvenement)
     tampon = reste
     if (done) break
+  }
+}
+
+// Version installée : envoie un lien ou un fichier au backend.
+export async function lancerAnalyse({ apiUrl, url, fichier, langue, surEvenement, signal }) {
+  const [chemin, options] = requete({ url, fichier, langue })
+  await lireFlux(await fetch(`${apiUrl}${chemin}`, { method: 'POST', signal, ...options }), surEvenement)
+}
+
+// Version en ligne : envoie le son déjà converti en WAV à la fonction `api/analyser.js`.
+export async function lancerEnLigne({ wav, langue, surEvenement, signal }) {
+  const reponse = await fetch(`/api/analyser?langue=${langue}`, {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'audio/wav' },
+    body: wav,
+  })
+  await lireFlux(reponse, surEvenement)
+}
+
+/** Vrai si la fonction répond et dispose d'une clé. */
+export async function directDisponible() {
+  try {
+    const reponse = await fetch('/api/analyser')
+    return reponse.ok && (await reponse.json()).en_direct === true
+  } catch {
+    return false
   }
 }

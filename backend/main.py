@@ -30,14 +30,15 @@ from transcription_audio import (
     binaire_ffmpeg,
     contient_parole,
     extraire_audio,
+    nettoyer_phrases,
     retirer_credits,
+    segmenter_local,
     transcrire,
-    transcrire_local,
 )
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-app = FastAPI(title="SubSense", version="0.3.0")
+app = FastAPI(title="SubSense", version="0.4.0")
 # Marge pour les en-têtes du formulaire autour du fichier.
 MARGE_FORMULAIRE = 1024 * 1024
 
@@ -115,17 +116,24 @@ def executer(etape: str, action: Callable):
         return None, evenement(etape, "erreur", message=message)
 
 
-def transcrire_audio(audio: Path, moteur: Moteur, langue: str | None) -> str:
+def transcrire_phrases(audio: Path, moteur: Moteur, langue: str | None) -> tuple[str, list[dict] | None]:
+    """Texte, et phrases datées si le moteur les donne (`None` avec l'API d'OpenAI)."""
     # Whisper invente du texte sur de la musique ou du silence : sans parole
     # détectée, l'audio ne lui est pas envoyé.
     filtre = lire("FILTRE_PAROLE", "1") != "0"
     if filtre and not contient_parole(audio):
-        return ""
+        return "", []
     if moteur.nom == "local":
-        texte = transcrire_local(audio, moteur.modele, langue, filtre)
-    else:
-        texte = transcrire(audio, moteur.client, moteur.modele, langue)
-    return retirer_credits(texte) if filtre else texte
+        phrases = segmenter_local(audio, moteur.modele, langue, filtre)
+        if filtre:
+            phrases = nettoyer_phrases(phrases)
+        return " ".join(p["texte"] for p in phrases), phrases
+    texte = transcrire(audio, moteur.client, moteur.modele, langue)
+    return (retirer_credits(texte) if filtre else texte), None
+
+
+def transcrire_audio(audio: Path, moteur: Moteur, langue: str | None) -> str:
+    return transcrire_phrases(audio, moteur, langue)[0]
 
 
 def traiter(media: Path, langue: str | None) -> Iterator[str]:
@@ -142,11 +150,12 @@ def traiter(media: Path, langue: str | None) -> Iterator[str]:
         yield erreur
         return
     yield evenement("transcription", "en_cours", moteur=moteur.nom, modele=moteur.modele)
-    texte, erreur = executer("transcription", lambda: transcrire_audio(audio, moteur, langue))
+    transcription, erreur = executer("transcription", lambda: transcrire_phrases(audio, moteur, langue))
     if erreur:
         yield erreur
         return
-    yield evenement("transcription", "termine", texte=texte)
+    texte, phrases = transcription
+    yield evenement("transcription", "termine", texte=texte, **({} if phrases is None else {"segments": phrases}))
 
     moteur, erreur = executer("analyse", moteur_analyse)
     if erreur:

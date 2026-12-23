@@ -1,37 +1,21 @@
+/* Gris de studio, ruban blanc froid, encre noire. Le rouge ne sert qu'à la barre de
+   synchro et à l'enregistrement. */
 :root {
-  --fond: #f6f5f2;
-  --surface: #ffffff;
-  --texte: #1c1b1a;
-  --texte-doux: #66625d;
-  --ligne: #e3e0da;
-  --accent: #c13584;
-  --accent-doux: #fbe9f3;
-  --bouton: #c13584;
-  --ok: #1f8a4c;
-  --erreur: #c0392b;
-  --info: #2f6fdf;
+  --studio: #e2e5e7;
+  --ruban: #f8fafb;
+  --trait: #cdd4d9;
+  --trait-fort: #a9b2b9;
+  --encre: #16181a;
+  --gris: #4b5258;
+  --rouge: #c8102e;
+  --marge: clamp(16px, 5vw, 72px);
 
-  color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+  font-family: 'Schibsted Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 17px;
   line-height: 1.5;
-  color: var(--texte);
-  background: var(--fond);
-  -webkit-font-smoothing: antialiased;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fond: #121212;
-    --surface: #1c1c1c;
-    --texte: #ecebe8;
-    --texte-doux: #a29e98;
-    --ligne: #333230;
-    --accent: #e86bb0;
-    --accent-doux: #3a1f2f;
-    --ok: #4cc27e;
-    --erreur: #ef6b5e;
-    --info: #6e9ff0;
-  }
+  color: var(--encre);
+  background: var(--studio);
 }
 
 * {
@@ -40,12 +24,602 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
 }
 
+button,
 input,
-select,
-button {
+select {
   font: inherit;
   color: inherit;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--encre);
+  outline-offset: 3px;
+}
+
+/* En-tête et accueil */
+
+.entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px var(--marge);
+}
+
+.marque {
+  font-weight: 750;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.entete a {
+  padding: 10px 0;
+  font-size: 0.95rem;
+}
+
+.accueil {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px 64px;
+  align-items: end;
+  padding: 28px var(--marge) 26px;
+}
+
+h1 {
+  margin: 0;
+  max-width: 15em;
+  font-size: clamp(2rem, 4vw, 3.3rem);
+  font-weight: 640;
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.accueil p {
+  margin: 16px 0 0;
+  max-width: 34em;
+  color: var(--gris);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1.5px solid var(--encre);
+  border-radius: 4px;
+  background: var(--encre);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.bouton:hover {
+  background: #33383c;
+}
+
+.bouton:active {
+  transform: translateY(1px);
+}
+
+.bouton--clair {
+  background: transparent;
+  color: var(--encre);
+}
+
+.bouton--clair:hover {
+  background: var(--ruban);
+}
+
+.bouton--inactif,
+.bouton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bouton input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.bouton:has(input:focus-visible) {
+  outline: 2px solid var(--encre);
+  outline-offset: 3px;
+}
+
+.rond,
+.carre {
+  width: 12px;
+  height: 12px;
+  background: var(--rouge);
+}
+
+.rond {
+  border-radius: 50%;
+}
+
+.bouton--micro {
+  background: var(--rouge);
+  border-color: var(--rouge);
+}
+
+.bouton--micro:hover {
+  background: #a70d26;
+}
+
+.carre {
+  background: #fff;
+}
+
+.langue {
+  flex-basis: 100%;
+  font-size: 0.95rem;
+  color: var(--gris);
+}
+
+.langue select {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--trait-fort);
+  background: transparent;
+  color: var(--encre);
+}
+
+.accueil .precision {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.lien {
+  flex-basis: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  font-size: 0.95rem;
+}
+
+.lien label {
+  grid-column: 1 / -1;
+}
+
+.lien input {
+  min-width: 0;
+  padding: 0 12px;
+  border: 1.5px solid var(--trait-fort);
+  border-radius: 4px;
+  background: var(--ruban);
+}
+
+.extraits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  align-items: center;
+  padding: 0 var(--marge) 10px;
+  font-size: 0.95rem;
+  color: var(--gris);
+}
+
+.extraits button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--encre);
+  text-decoration: underline;
+  text-decoration-color: var(--trait-fort);
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+
+.extraits button:hover {
+  text-decoration-color: var(--encre);
+}
+
+.extraits button[aria-pressed='true'] {
+  font-weight: 680;
+  text-decoration-color: var(--encre);
+  text-decoration-thickness: 2px;
+}
+
+/* La bande rythmo */
+
+.resultat {
+  scroll-margin-top: 12px;
+}
+
+.resultat--lance {
+  min-height: calc(100svh - 12px);
+}
+
+.bande {
+  position: relative;
+  height: 250px;
+  overflow: hidden;
+  border-block: 1px solid var(--trait-fort);
+  background:
+    linear-gradient(var(--trait), var(--trait)) 0 26px / 100% 1px no-repeat,
+    linear-gradient(var(--trait), var(--trait)) 0 66% / 100% 1px no-repeat,
+    linear-gradient(var(--trait), var(--trait)) 0 90% / 100% 1px no-repeat,
+    var(--ruban);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.bande:active {
+  cursor: grabbing;
+}
+
+.bande--fixe {
+  cursor: default;
+}
+
+.bande:focus-visible {
+  outline-offset: -3px;
+}
+
+.page--survol .bande {
+  outline: 3px solid var(--encre);
+  outline-offset: -3px;
+}
+
+.bande canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bande__texte {
+  position: absolute;
+  top: 66%;
+  left: 0;
+  height: 24%;
+  will-change: transform;
+}
+
+.mot {
+  position: absolute;
+  top: 50%;
+  margin-top: -1.1em;
+  font-family: 'Playwrite FR Moderne', cursive;
+  font-size: 25px;
+  line-height: 2.2;
+  white-space: nowrap;
+  transform-origin: left center;
+}
+
+.bande__barre {
+  position: absolute;
+  inset: 0 auto 0 30%;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--rouge);
+  pointer-events: none;
+}
+
+.bande__invite {
+  position: absolute;
+  top: 66%;
+  left: calc(30% + 24px);
+  right: 16px;
+  height: 24%;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-family: 'Playwrite FR Moderne', cursive;
+  font-size: clamp(15px, 2vw, 24px);
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: center;
+  min-height: 68px;
+  padding: 8px var(--marge);
+}
+
+.lecture-pause {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 118px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.lecture-pause svg {
+  width: 20px;
+  fill: currentColor;
+}
+
+.lecture-pause:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.transport__temps {
+  min-width: 5.6em;
+}
+
+.transport__nom {
+  max-width: 22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.etat {
+  margin: 0 0 0 auto;
+  font-size: 0.92rem;
+  color: var(--gris);
+}
+
+.etat--occupe {
+  color: var(--encre);
+  font-weight: 600;
+}
+
+/* Trop long, erreur, quota */
+
+.avis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  align-items: center;
+  margin: 12px var(--marge) 0;
+  padding: 20px 0;
+  border-block: 1.5px solid var(--encre);
+}
+
+.avis p {
+  flex: 1 1 20em;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* Texte et notes de plateau */
+
+.lecture {
+  padding: 28px var(--marge) 0;
+}
+
+.resume {
+  max-width: 38em;
+  margin: 0;
+  font-size: clamp(1.2rem, 1.9vw, 1.5rem);
+  line-height: 1.38;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+
+.mesures {
+  margin: 12px 0 0;
+  color: var(--gris);
+}
+
+.passages {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+}
+
+.passage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 0 48px;
+  align-items: start;
+}
+
+.passage button,
+.passage > p {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  margin: 0 0 0 -14px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font-size: 1.12rem;
+  text-align: left;
+}
+
+.passage > p {
+  display: block;
+}
+
+.passage button {
+  cursor: pointer;
+}
+
+.passage button:hover {
+  background: #eceff1;
+}
+
+.passage--courant button,
+.passage--courant button:hover {
+  background: var(--ruban);
+}
+
+.passage__temps {
+  padding-top: 0.15em;
+  font-size: 0.9rem;
+  color: var(--gris);
+}
+
+.passage--ensemble > p {
+  color: var(--gris);
+}
+
+.notes {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 14px 20px;
+  border-left: 1px solid var(--trait-fort);
+  font-size: 0.95rem;
+  line-height: 1.42;
+}
+
+.notes li + li {
+  margin-top: 8px;
+}
+
+.notes strong {
+  font-weight: 700;
+}
+
+.origine {
+  margin: 32px var(--marge) 0;
+  max-width: 46em;
+  font-size: 0.92rem;
+  color: var(--gris);
+}
+
+.origine p {
+  margin: 0 0 8px;
+}
+
+.origine summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.origine ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pied {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
+  gap: 12px 64px;
+  margin-top: 56px;
+  padding: 24px var(--marge) 40px;
+  border-top: 1px solid var(--trait-fort);
+  font-size: 0.88rem;
+  color: var(--gris);
+}
+
+.pied p {
+  margin: 0;
+  max-width: 46em;
+}
+
+@media (max-width: 860px) {
+  .accueil {
+    grid-template-columns: 1fr;
+    padding-top: 12px;
+  }
+
+  .passage {
+    grid-template-columns: 1fr;
+  }
+
+  .notes {
+    margin: 0 0 14px 52px;
+    padding: 2px 0 2px 14px;
+  }
+
+  .passage--ensemble .notes {
+    margin-left: 0;
+  }
+
+  .etat {
+    flex-basis: 100%;
+    margin: 0 0 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .entete {
+    padding-block: 8px;
+  }
+
+  .accueil {
+    gap: 14px;
+    padding-block: 4px 8px;
+  }
+
+  h1 {
+    font-size: 1.85rem;
+  }
+
+  .accueil p {
+    margin-top: 8px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  .accueil .precision {
+    font-size: 0.82rem;
+  }
+
+  .actions {
+    gap: 8px;
+  }
+
+  .actions .bouton {
+    flex: 1 1 100%;
+    min-height: 48px;
+  }
+
+  .extraits {
+    gap: 0 20px;
+    padding-bottom: 6px;
+  }
+
+  .extraits span {
+    flex-basis: 100%;
+  }
+
+  .bande {
+    height: 200px;
+  }
+
+  .mot {
+    font-size: 18px;
+  }
+
+  .transport__nom {
+    max-width: 11em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bouton {
+    transition: none;
+  }
+
+  .mot--courant {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
 }

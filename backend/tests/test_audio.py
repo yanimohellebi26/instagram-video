@@ -10,9 +10,10 @@ from transcription_audio import (
     contient_parole,
     extraire_audio,
     lire_echantillons,
+    nettoyer_phrases,
     retirer_credits,
+    segmenter_local,
     transcrire,
-    transcrire_local,
 )
 
 
@@ -117,14 +118,40 @@ def test_credits_de_sous_titrage_retires(texte, attendu):
     assert retirer_credits(texte) == attendu
 
 
+def mots(texte, debut=0.0):
+    """Mots datés comme ceux de faster-whisper : une espace en tête, 0,5 s chacun."""
+    return [
+        SimpleNamespace(word=f" {mot}", start=debut + i / 2, end=debut + (i + 1) / 2)
+        for i, mot in enumerate(texte.split())
+    ]
+
+
 @pytest.mark.parametrize("filtre, attendu", [(True, "Bonjour. À demain."), (False, "Bonjour. You À demain.")])
 def test_segment_juge_sans_parole_retire(ffmpeg, video_synthetique, monkeypatch, filtre, attendu):
     segments = [
-        SimpleNamespace(text=" Bonjour.", no_speech_prob=0.04, avg_logprob=-0.25),
-        SimpleNamespace(text=" You", no_speech_prob=0.87, avg_logprob=-0.94),
+        SimpleNamespace(words=mots("Bonjour."), no_speech_prob=0.04, avg_logprob=-0.25),
+        SimpleNamespace(words=mots("You", 1), no_speech_prob=0.87, avg_logprob=-0.94),
         # Peu vraisemblable, mais prononcé : gardé.
-        SimpleNamespace(text=" À demain.", no_speech_prob=0.1, avg_logprob=-0.9),
+        SimpleNamespace(words=mots("À demain.", 2), no_speech_prob=0.1, avg_logprob=-0.9),
     ]
     modele = SimpleNamespace(transcribe=lambda audio, **options: (iter(segments), None))
     monkeypatch.setattr(transcription_audio, "charger_modele_local", lambda nom: modele)
-    assert transcrire_local(video_synthetique, "small", "fr", filtre) == attendu
+    phrases = segmenter_local(video_synthetique, "small", "fr", filtre)
+    assert " ".join(p["texte"] for p in phrases) == attendu
+
+
+def test_phrases_coupees_a_la_ponctuation():
+    phrases = transcription_audio.decouper_phrases(mots("Salut à tous. Et vous ?"))
+    assert [(p["texte"], p["debut_s"], p["fin_s"]) for p in phrases] == [
+        ("Salut à tous.", 0.0, 1.5),
+        ("Et vous ?", 1.5, 3.0),
+    ]
+    assert phrases[1]["mots"][0] == {"debut_s": 1.5, "fin_s": 2.0, "texte": "Et"}
+
+
+def test_credits_retires_des_phrases():
+    phrases = transcription_audio.decouper_phrases(
+        mots("Au revoir. Sous-titres réalisés par la communauté d'Amara.org")
+    )
+    assert [p["texte"] for p in nettoyer_phrases(phrases)] == ["Au revoir."]
+    assert nettoyer_phrases([]) == []

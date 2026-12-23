@@ -1,11 +1,12 @@
 # SubSense — interface
 
-Interface React + Vite de SubSense. Elle envoie un fichier à `POST /analyser-fichier` ou un lien à `POST /analyser`, lit le flux NDJSON renvoyé par le backend et affiche l'avancement de chaque étape, la transcription et l'analyse.
+Interface React + Vite de SubSense et fonction Vercel de la version en ligne (`api/analyser.js`). En mode `demo`, la page appelle cette fonction ; sinon, elle s'adresse au backend installé (`POST /analyser-fichier` et `POST /analyser`).
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # tests Vitest de src/pipeline.js
+npm run dev:demo # version en ligne et sa fonction, avec la clé du .env à la racine
+npm test         # tests Vitest (interface, calage, fonction)
 npm run lint
 npm run build
 ```

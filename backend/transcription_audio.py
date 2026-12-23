@@ -148,19 +148,57 @@ def retirer_credits(texte: str) -> str:
     return CREDITS_INVENTES.sub("", texte).strip()
 
 
-def transcrire_local(audio: Path, modele: str, langue: str | None = None, filtre_parole: bool = True) -> str:
+def segmenter_local(audio: Path, modele: str, langue: str | None = None, filtre_parole: bool = True) -> list[dict]:
     """Transcrit `audio` sur la machine, sans clé ni envoi à un tiers.
 
-    `filtre_parole` retire les passages sans parole avant la transcription, puis
-    les segments que le modèle juge probablement inventés.
+    Renvoie une liste de phrases `{debut_s, fin_s, texte, mots}`, où chaque mot est
+    daté lui aussi. `filtre_parole` retire les passages sans parole avant la
+    transcription, puis les segments que le modèle juge probablement inventés.
     """
     segments, _ = charger_modele_local(modele).transcribe(
         lire_echantillons(audio),
         language=langue,
         vad_filter=filtre_parole,
         condition_on_previous_text=False,
+        word_timestamps=True,
     )
-    return " ".join(s.text.strip() for s in segments if not (filtre_parole and est_invente(s))).strip()
+    gardes = [s for s in segments if not (filtre_parole and est_invente(s))]
+    return decouper_phrases([mot for s in gardes for mot in s.words])
+
+
+def decouper_phrases(mots) -> list[dict]:
+    """Regroupe les mots datés de Whisper en phrases, coupées à la ponctuation forte."""
+    phrases, courante = [], []
+    for mot in mots:
+        courante.append(mot)
+        if mot.word.rstrip(" »\"'").endswith((".", "!", "?", "…")):
+            phrases.append(courante)
+            courante = []
+    if courante:
+        phrases.append(courante)
+    return [
+        {
+            "debut_s": round(float(phrase[0].start), 2),
+            "fin_s": round(float(phrase[-1].end), 2),
+            "texte": "".join(mot.word for mot in phrase).strip(),
+            "mots": [
+                {"debut_s": round(float(m.start), 2), "fin_s": round(float(m.end), 2), "texte": m.word.strip()}
+                for m in phrase
+            ],
+        }
+        for phrase in phrases
+    ]
+
+
+def nettoyer_phrases(phrases: list[dict]) -> list[dict]:
+    """Applique `retirer_credits` à la dernière phrase, et la supprime s'il n'en reste rien."""
+    if not phrases:
+        return phrases
+    *debut, derniere = phrases
+    texte = retirer_credits(derniere["texte"])
+    if not texte:
+        return debut
+    return [*debut, {**derniere, "texte": texte, "mots": derniere["mots"][: len(texte.split())]}]
 
 
 def est_invente(segment) -> bool:
