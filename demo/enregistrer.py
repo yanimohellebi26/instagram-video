@@ -1,4 +1,4 @@
-"""Passe les extraits de la démo dans le vrai pipeline et enregistre le flux NDJSON.
+"""Passe les extraits de la démo dans la version installée et enregistre le flux NDJSON.
 
     python demo/enregistrer.py            # depuis l'environnement du backend
 
@@ -19,13 +19,14 @@ sys.path.insert(0, str(RACINE / "backend"))
 import main  # noqa: E402 — le backend est ajouté au chemin juste au-dessus
 from transcription_audio import charger_modele_local  # noqa: E402
 
-DOSSIER = RACINE / "frontend" / "public" / "demo"
+SONS = RACINE / "frontend" / "public" / "demo"
+DOSSIER = RACINE / "demo" / "flux-local"
 EXTRAITS = {"phare": "fr", "renard": "en", "musique": None}
 
 
 def enregistrer(nom: str, langue: str | None) -> None:
     travail = tempfile.TemporaryDirectory(prefix="subsense-")
-    media = Path(shutil.copy(DOSSIER / f"{nom}.mp3", Path(travail.name) / "source.mp3"))
+    media = Path(shutil.copy(SONS / f"{nom}.mp3", Path(travail.name) / "source.mp3"))
     debut = time.perf_counter()
     lignes = []
     for ligne in main.deroulement_fichier(media, travail, langue):

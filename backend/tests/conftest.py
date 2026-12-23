@@ -124,7 +124,11 @@ def environnement_vide(monkeypatch):
 def client(environnement_vide, monkeypatch):
     """API sans clé ; la transcription locale est simulée (aucun modèle téléchargé)."""
     monkeypatch.setattr(main, "contient_parole", lambda audio: True)
-    monkeypatch.setattr(main, "transcrire_local", lambda audio, modele, langue, filtre: f"local {modele} {langue}")
+
+    def segmenter(audio, modele, langue, filtre):
+        return [{"debut_s": 0.0, "fin_s": 1.0, "texte": f"local {modele} {langue}", "mots": []}]
+
+    monkeypatch.setattr(main, "segmenter_local", segmenter)
     return TestClient(main.app)
 
 

@@ -30,4 +30,8 @@ export default [
       ],
     },
   },
+  {
+    files: ['api/**', 'scripts/**', 'tests/**', 'vite.config.js'],
+    languageOptions: { globals: globals.node },
+  },
 ]

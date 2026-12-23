@@ -2,17 +2,41 @@
 
 [![CI](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml)
 
-**Démo : [subsense-six.vercel.app](https://subsense-six.vercel.app)** — trois extraits libres de droits, résultats enregistrés, sans backend ni clé.
+**Démo : [subsense-six.vercel.app](https://subsense-six.vercel.app)** — déposez une vidéo ou un son, ou parlez au micro (2 minutes au plus). Trois extraits libres de droits, enregistrés d'avance, se consultent sans appel au modèle, y compris quand l'analyse en direct est coupée.
 
-Donnez une vidéo ou un fichier audio, ou collez le lien d'un reel Instagram : SubSense en extrait la piste audio, la transcrit, puis demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style de communication, traits qui se dégagent du discours et public visé. L'interface affiche chaque étape au fur et à mesure.
+> Au 23 décembre 2026, l'analyse en direct n'est pas encore activée sur la démo : la clé du modèle n'y est pas configurée. La page présente les trois extraits, et la version en ligne complète se lance [sur votre machine](#installation).
 
-Projet d'étude full-stack : un pipeline média (import ou yt-dlp → FFmpeg → reconnaissance vocale → LLM) derrière une API FastAPI en streaming, avec une interface React. Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
+SubSense transcrit une courte vidéo, cale le texte sur le son et demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style et public visé. Le résultat se lit sur une bande rythmo, le ruban des studios de doublage : la forme d'onde et les mots défilent sous une barre fixe, et l'analyse est notée en marge des phrases.
 
-![Interface de SubSense : champ du lien Instagram, choix de la langue parlée et bouton Analyser](docs/capture-interface.png)
+Projet d'étude full-stack, en deux versions qui partagent la même interface React : une version en ligne (Gemini derrière une fonction Vercel) et une version à installer (FastAPI, yt-dlp, FFmpeg, faster-whisper ou OpenAI). Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
 
-*Capture de l'interface au démarrage, prise avant l'ajout de l'import de fichier : le formulaire propose maintenant aussi « Fichier local ». Pendant une analyse, la liste des étapes s'affiche sous le formulaire, puis la transcription et les cartes d'analyse.*
+![Interface de SubSense : la bande rythmo avec la forme d'onde, les mots écrits à la main et la barre rouge, puis le résumé](docs/capture-interface.png)
 
-## Fonctionnement
+## Deux versions
+
+| | En ligne | À installer |
+|---|---|---|
+| Entrée | Fichier ou micro, 2 minutes au plus | Fichier (200 Mo au plus), micro ou lien Instagram |
+| Préparation du son | Dans le navigateur ; la vidéo n'est pas envoyée | FFmpeg |
+| Filtre de parole | Silero, en WebAssembly | Silero, par faster-whisper |
+| Transcription | Gemini | faster-whisper sur processeur, ou API d'OpenAI |
+| Analyse | Gemini, chaque note ancrée à une phrase | OpenAI ou Gemini, sans ancrage |
+| Traits perçus | Non : une vraie voix est celle d'une personne identifiable | Oui |
+| Envoi à un tiers | Le son et le texte, à Google | Le texte seulement, avec le moteur local |
+
+## La version en ligne
+
+1. **Dans le navigateur** (`frontend/src/son.js`), `decodeAudioData` lit la piste audio et la convertit en WAV mono 16 kHz : 3,8 Mo pour 2 minutes, sous la limite de 4,5 Mo d'une requête Vercel. Un son muet n'est pas envoyé.
+2. **La fonction** (`frontend/api/analyser.js`) contrôle le format, la durée et les quotas, puis cherche de la parole avec le détecteur Silero. Sans parole, elle s'arrête là, sans appeler le modèle.
+3. **Transcription** par Gemini, en phrases datées, avec un schéma JSON imposé.
+4. **Calage** (`frontend/src/calage.js`). Les horodatages du modèle s'écartent parfois d'une seconde. Un alignement par programmation dynamique cherche les pauses du son qui donnent à chaque groupe de mots une durée en rapport avec sa longueur ; l'horodatage du modèle n'est qu'un indice. À l'intérieur d'un groupe, la place des mots reste une estimation.
+5. **Analyse** par un second appel, qui donne pour chaque note le numéro de la phrase concernée. Le débit et la plus longue pause sont calculés sur le son.
+
+Pourquoi un détecteur avant Gemini : interrogé sur l'extrait musical du dépôt, sans aucune parole, Gemini a rendu une phrase entière, et sur une série de bips il a compté « un deux trois quatre cinq six sept ». Lui demander d'abord s'il entendait quelqu'un n'a pas suffi.
+
+**Limites de la démo.** 6 analyses par heure et par adresse IP, 150 par jour, 45 secondes de délai. Une demande restée 10 secondes sans réponse est relancée une fois. Les compteurs vivent en mémoire, donc chaque instance de la fonction a les siens : c'est un frein à l'abus, pas un compte exact. La fonction ne stocke ni ne journalise le son et le texte. Sans clé, la page garde les trois extraits enregistrés.
+
+## La version à installer
 
 | Étape | Module | Ce qui se passe |
 |---|---|---|
@@ -24,9 +48,24 @@ Projet d'étude full-stack : un pipeline média (import ou yt-dlp → FFmpeg →
 
 `backend/moteurs.py` choisit les moteurs d'après le `.env`. Sans aucune clé, la transcription se fait en local et seule l'analyse est signalée comme ignorée. Le dossier temporaire est supprimé à la fin du traitement, qu'il réussisse ou non.
 
-**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les segments que Whisper juge lui-même sans parole et peu vraisemblables, et les crédits de sous-titrage qu'il ajoute parfois en fin de texte. Avec l'API d'OpenAI, seuls le premier et le dernier contrôle s'appliquent. Les deux cas ont été rencontrés sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre. Ses seuils ont été réglés sur 18 extraits seulement : il réduit le risque de texte inventé, sans l'exclure.
+**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les segments que Whisper juge lui-même sans parole et peu vraisemblables, et les crédits de sous-titrage qu'il ajoute parfois en fin de texte. Avec l'API d'OpenAI, seuls le premier et le dernier contrôle s'appliquent. Les deux cas ont été rencontrés avec Whisper sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre. Ses seuils ont été réglés sur 18 extraits seulement : il réduit le risque de texte inventé, sans l'exclure.
 
 ### Architecture
+
+Version en ligne :
+
+```mermaid
+flowchart LR
+    N["Navigateur<br/>vidéo, son ou micro"] -- "WAV mono 16 kHz" --> F["Fonction Vercel<br/>api/analyser.js"]
+    F --> V{"Parole ?<br/>Silero"}
+    V -- non --> S["Aucun texte,<br/>aucun appel"]
+    V -- oui --> T["Gemini<br/>transcription"]
+    T --> C["Calage sur<br/>les pauses"]
+    C --> A["Gemini<br/>analyse ancrée"]
+    F -- "flux NDJSON" --> N
+```
+
+Version à installer :
 
 ```mermaid
 flowchart LR
@@ -44,10 +83,15 @@ flowchart LR
 
 ```
 frontend/  (React 19 + Vite)
-  src/App.jsx          formulaire (fichier ou lien)
-  src/Resultats.jsx    étapes, transcription et cartes d'analyse
-  src/Demo.jsx         page publique en relecture (src/demo.js rejoue les flux enregistrés)
-  src/pipeline.js      appel de l'API et lecture du flux NDJSON (testé avec Vitest)
+  src/App.jsx          page : fichier, micro, lien, extraits, états
+  src/Bande.jsx        bande rythmo : onde, mots, barre de synchro
+  src/Texte.jsx        transcription et notes en marge
+  src/son.js           décodage, WAV et micro dans le navigateur
+  src/signal.js        enveloppe, WAV, mesures
+  src/calage.js        alignement du texte sur les pauses
+  src/pipeline.js      appels et lecture du flux NDJSON
+  api/analyser.js      fonction Vercel de la version en ligne
+  api/_*.js            Gemini, détecteur de parole, quotas
         │
         │  POST /analyser-fichier (fichier, langue) ou /analyser {url, langue}  →  une ligne JSON par changement d'étape
         ▼
@@ -58,8 +102,8 @@ backend/   (FastAPI)
   telechargement_video.py   validation de l'URL + yt-dlp
   transcription_audio.py    FFmpeg, filtre de parole, faster-whisper ou API OpenAI
   analyse_contenu.py        prompt, appel du LLM, validation du JSON
-  tests/                    84 tests pytest
-demo/                       fabrication des extraits libres et enregistrement de leur flux
+  tests/                    86 tests pytest
+demo/                       fabrication des extraits libres, flux enregistrés de la version à installer
 evaluation/                 mesure du taux d'erreur et du texte inventé (script prêt)
 ```
 
@@ -70,10 +114,12 @@ L'API répond en NDJSON (`application/x-ndjson`) plutôt qu'en un seul JSON fina
 {"etape": "audio", "statut": "en_cours"}
 {"etape": "audio", "statut": "termine", "taille_octets": …}
 {"etape": "transcription", "statut": "en_cours", "moteur": "local", "modele": "small"}
-{"etape": "transcription", "statut": "termine", "texte": "…"}
+{"etape": "transcription", "statut": "termine", "texte": "…", "segments": [{"debut_s": …, "fin_s": …, "texte": "…", "mots": […]}]}
 {"etape": "analyse", "statut": "en_cours", "moteur": "gemini", "modele": "google/gemini-3.5-flash"}
 {"etape": "analyse", "statut": "termine", "resultat": {"resume": "…", "themes": ["…"], "ton": "…", "style_communication": "…", "traits_percus": ["…"], "public_cible": "…"}}
 ```
+
+`segments` manque avec l'API d'OpenAI, appelée sans horodatage : le texte s'affiche alors sans défiler sur la bande. La fonction en ligne envoie les mêmes lignes à partir de la transcription, sans `traits_percus`, avec en plus `passages` (la phrase de chaque note) et `mesures`.
 
 Une étape peut aussi finir en `"ignoree"` (pas de clé) ou en `"erreur"` avec un `"message"` ; le flux s'arrête alors. Une requête invalide (URL hors Instagram, code de langue inconnu) est refusée en amont avec une erreur HTTP 422 ; un fichier l'est en 415 (type) ou en 413 (taille).
 
@@ -99,6 +145,8 @@ npm install
 npm run dev                       # http://localhost:5173
 ```
 
+Pour essayer la version en ligne sur votre machine, avec une clé Vertex AI dans le `.env` : `npm run dev:demo` sert la page et la fonction ensemble, sans backend Python.
+
 `GET /sante` indique si FFmpeg est trouvé et quels moteurs seront utilisés.
 
 ### Configuration
@@ -123,7 +171,7 @@ Toutes les variables se règlent dans le `.env` à la racine (voir [`.env.exampl
 
 ## Utilisation
 
-Dans l'interface : choisissez un fichier local, ou collez le lien d'une publication (`https://www.instagram.com/reel/…`), choisissez la langue parlée ou laissez la détection automatique, puis cliquez sur **Analyser**.
+Choisissez un fichier, déposez-le sur la page ou parlez au micro ; l'analyse part aussitôt. Dans la version à installer, vous pouvez aussi coller le lien d'une publication (`https://www.instagram.com/reel/…`). Ensuite, faites glisser la bande, ou cliquez sur une phrase pour l'écouter. La bande se pilote aussi au clavier (flèches, Début, Fin), et elle avance phrase par phrase si le système demande de réduire les animations.
 
 Sans interface :
 
@@ -136,9 +184,9 @@ curl -N -X POST http://localhost:8000/analyser-fichier \
   -F fichier=@frontend/public/demo/phare.mp3 -F langue=fr
 ```
 
-## Démo en relecture
+## Extraits enregistrés
 
-La page publique rejoue, au rythme d'origine, les flux NDJSON d'exécutions réelles : aucun modèle n'y tourne et rien n'y est envoyé. Les erreurs de transcription sont laissées et signalées.
+La page s'ouvre sur un extrait dont le résultat a été enregistré le 23 décembre 2026 avec la fonction en ligne (Gemini 3.5 Flash) : le consulter n'appelle aucun modèle. Les erreurs de transcription sont laissées et signalées.
 
 | Extrait | Texte ou musique | Voix |
 |---|---|---|
@@ -148,11 +196,11 @@ La page publique rejoue, au rythme d'origine, les flux NDJSON d'exécutions rée
 
 ```bash
 python demo/generer_extraits.py <dossier_des_voix> ffmpeg   # refaire les extraits (pip install piper-tts)
-python demo/enregistrer.py                                  # refaire les flux, avec une clé d'analyse
-cd frontend && npm run build:demo                           # construire la page
+node frontend/scripts/enregistrer.mjs                       # refaire leurs résultats, avec une clé Vertex AI
+python demo/enregistrer.py                                  # même chose avec la version à installer (demo/flux-local/)
 ```
 
-Déploiement : `npx vercel deploy --prod` depuis la racine. `.vercelignore` n'envoie que `frontend/` ; contrôlez la liste avec `--dry` avant tout envoi.
+Déploiement : `npx vercel deploy --prod` depuis la racine, avec `VERTEX_API_KEY`, `VERTEX_PROJECT`, `VERTEX_LOCATION` et `GEMINI_MODEL` dans les variables du projet Vercel. `.vercelignore` n'envoie que `frontend/` ; contrôlez la liste avec `--dry` avant tout envoi.
 
 ## Tests et qualité
 
@@ -165,13 +213,15 @@ pytest -q && ruff check . && ruff format --check .
 npm test && npm run lint && npm run build
 ```
 
-- **Backend, 84 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
-- **Interface, 22 tests Vitest** sur la lecture du flux NDJSON (lignes coupées entre deux paquets réseau), l'envoi d'un fichier, la mise à jour des étapes, les messages d'erreur et la démo (chaque enregistrement est rejoué dans la page jusqu'à l'analyse).
+- **Backend, 86 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
+- **Interface et fonction en ligne, 54 tests Vitest** : lecture et écriture du WAV, calage sur les pauses, quotas (la 7e demande reçoit 429), délai et relance, pannes du modèle, clé absente ; un arpège, vérifié par le vrai détecteur Silero, ne déclenche aucun appel ; parcours de la page, du fichier déposé au message de quota. Gemini est simulé.
 - **CI GitHub Actions** : ruff et pytest sous Python 3.10 et 3.13, puis ESLint, Vitest et build de production.
 
 ## État du projet et limites
 
-**Exécution complète du 22 décembre 2026.** Trois extraits dont ce dépôt a les droits ont traversé tout le pipeline, sans Instagram ni clé OpenAI : faster-whisper `small` sur processeur, puis Gemini 3.5 Flash. Les flux obtenus sont versionnés dans `frontend/public/demo/`.
+**Version en ligne, 23 décembre 2026.** Un MP4, un MP3 et un enregistrement au micro simulé (la voix de l'extrait `renard`) ont été transcrits, calés et analysés dans Chrome, page et fonction servies en local. L'arpège n'a donné aucun texte. Une analyse prend d'ordinaire 5 à 7 secondes ; le modèle a parfois mis plus de 20 secondes.
+
+**Version à installer, 22 décembre 2026.** Trois extraits dont ce dépôt a les droits ont traversé tout le pipeline, sans Instagram ni clé OpenAI : faster-whisper `small` sur processeur, puis Gemini 3.5 Flash. Les flux obtenus sont versionnés dans `demo/flux-local/` ; ils datent d'avant l'ajout des phrases datées, vérifié seulement par les tests.
 
 | Extrait | Durée | Transcription | Analyse |
 |---|---|---|---|
@@ -188,7 +238,8 @@ Limites connues :
 - Instagram demande souvent une connexion pour servir ses vidéos ; yt-dlp échoue alors (`login required`) et l'outil ne gère volontairement ni cookies ni identifiants.
 - Les extracteurs de yt-dlp suivent les changements d'Instagram : mettez-le à jour (`pip install -U yt-dlp`) si le téléchargement échoue.
 - Les « traits perçus » décrivent l'impression laissée par un discours de quelques dizaines de secondes, pas la personnalité réelle de la personne.
-- Une requête bloque un worker pendant tout le traitement ; rien n'est prévu pour un usage à plusieurs utilisateurs (file d'attente, quotas).
+- Sur la bande, la place des mots est calculée à partir des pauses du son, sauf avec faster-whisper, qui date chaque mot. Avec de la musique de fond, les pauses disparaissent et le calage retombe sur les horodatages du modèle.
+- Dans la version à installer, une requête bloque un worker pendant tout le traitement ; rien n'est prévu pour un usage à plusieurs utilisateurs (file d'attente, quotas).
 
 ## Conformité et usage responsable
 
@@ -196,16 +247,16 @@ Ce dépôt est un projet d'étude. Avant de l'utiliser sur une vidéo, lisez cec
 
 - **Conditions d'utilisation d'Instagram.** Les [conditions d'utilisation d'Instagram](https://help.instagram.com/581066165581870) interdisent de collecter des informations de façon automatisée sans l'autorisation expresse de Meta. Télécharger une vidéo avec `yt-dlp` peut donc les enfreindre, même si la vidéo est publique. Le projet ne fournit aucune autorisation de ce type : c'est à vous de vérifier que votre usage est permis.
 - **Droit d'auteur.** Une vidéo appartient à son auteur. N'analysez que des vidéos dont vous êtes l'auteur ou pour lesquelles vous avez l'accord de l'ayant droit, et ne redistribuez ni la vidéo, ni l'audio, ni la transcription.
-- **Données personnelles (RGPD).** La voix, l'image et les propos d'une personne identifiable sont des données personnelles ; en déduire des traits de personnalité est un profilage. Ne le faites pas sans base légale (par exemple le consentement de la personne filmée). Avec le moteur `local`, l'audio reste sur votre machine ; avec `openai`, il est envoyé à OpenAI. L'analyse envoie toujours la transcription à OpenAI ou à Google, qui la traitent selon leurs propres conditions.
+- **Données personnelles (RGPD).** La voix, l'image et les propos d'une personne identifiable sont des données personnelles ; en déduire des traits de personnalité est un profilage. Ne le faites pas sans base légale (par exemple le consentement de la personne filmée). Avec le moteur `local`, l'audio reste sur votre machine ; avec `openai`, il est envoyé à OpenAI. L'analyse envoie toujours la transcription à OpenAI ou à Google, qui la traitent selon leurs propres conditions. La version en ligne envoie le son et la transcription à Google, et ne déduit aucun trait de la personne qui parle.
 - **Comptes privés.** L'outil ne contourne aucune restriction d'accès : il ne gère ni connexion ni cookies, et ne doit pas servir à récupérer un contenu privé.
-- **Aucune conservation.** Le backend travaille dans un dossier temporaire supprimé à la fin de chaque analyse ; il ne garde ni vidéo, ni audio, ni transcription. Le `.gitignore` exclut aussi les fichiers `.mp4`, `.m4a`, `.wav` et `.webm`.
+- **Aucune conservation.** La fonction en ligne garde le son en mémoire le temps de l'analyse, sans l'écrire ni le journaliser. Le backend travaille dans un dossier temporaire supprimé à la fin de chaque analyse ; il ne garde ni vidéo, ni audio, ni transcription. Le `.gitignore` exclut aussi les fichiers `.mp4`, `.m4a`, `.wav` et `.webm`.
 
 Ce texte n'est pas un avis juridique.
 
 ## Technologies
 
-Python · FastAPI · yt-dlp · FFmpeg · faster-whisper · Silero VAD · API OpenAI · Gemini (Vertex AI) · React 19 · Vite · pytest · Vitest · GitHub Actions
+Python · FastAPI · yt-dlp · FFmpeg · faster-whisper · Silero VAD · API OpenAI · Gemini (Vertex AI) · Vercel Functions · ONNX Runtime Web · React 19 · Vite · pytest · Vitest · GitHub Actions
 
 ## Licence
 
-Code sous licence [MIT](LICENSE). La licence couvre le code de ce dépôt, pas les vidéos analysées ni leurs transcriptions : voir [Conformité](#conformité-et-usage-responsable).
+Code sous licence [MIT](LICENSE). Le modèle Silero VAD (`frontend/api/_silero_vad_v5.onnx`) est sous licence [MIT](https://github.com/snakers4/silero-vad/blob/master/LICENSE), les polices Playwrite FR Moderne et Schibsted Grotesk sous SIL Open Font License. La licence couvre le code de ce dépôt, pas les vidéos analysées ni leurs transcriptions : voir [Conformité](#conformité-et-usage-responsable).
