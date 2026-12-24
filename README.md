@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml)
 
+> **In English.** SubSense transcribes a short video and places the words on the sound wave, like the rythmo band used in dubbing studios. It then notes the themes, the tone and the intended audience next to the sentences they come from. The audio is extracted in the browser, so the video never leaves the device, and a speech detector stops the model from inventing words over music. Word positions inside a sentence are estimated, and the error rate of the online transcription has not been measured. [Try a recorded clip](https://subsense-six.vercel.app).
+
 **Démo : [subsense-six.vercel.app](https://subsense-six.vercel.app)** — déposez une vidéo ou un son, ou parlez au micro (2 minutes au plus). Trois extraits libres de droits, enregistrés d'avance, se consultent sans appel au modèle, y compris quand l'analyse en direct est coupée.
 
 SubSense transcrit une courte vidéo, cale le texte sur le son et demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style et public visé. Le résultat se lit sur une bande rythmo, le ruban des studios de doublage : la forme d'onde et les mots défilent sous une barre fixe, et l'analyse est notée en marge des phrases.
