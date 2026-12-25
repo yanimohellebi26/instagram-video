@@ -90,7 +90,31 @@ describe('POST /api/analyser', () => {
     expect(texte).not.toContain('cle-secrete')
   })
 
-  it.each([['un arpège', arpege()], ['un silence', new Float32Array(CADENCE * 2)]])(
+  it('transcrit une voix enregistrée très bas', async () => {
+    const evenements = await lire(await envoyer(encoderWav(parole().map((v) => v * 0.01))))
+    expect(evenements[1].texte).toBe('Salut, ici Zélie, gardienne du phare.')
+  })
+
+  it('garde une première phrase datée dans le silence du début, écarte un ajout loin de la voix', async () => {
+    const voix = parole()
+    const son = new Float32Array(voix.length + 7 * CADENCE)
+    son.set(voix, 2 * CADENCE)
+    fetch.mockImplementation(async (_, { body }) => reponseModele(body.includes('inlineData')
+      ? {
+          ...TRANSCRIPTION,
+          segments: [
+            { debut_s: 0, fin_s: 1.8, texte: 'Salut, ici Zélie,' },
+            { debut_s: 2.6, fin_s: 4, texte: 'gardienne du phare.' },
+            { debut_s: 7, fin_s: 8.5, texte: 'Merci d’avoir regardé.' },
+          ],
+        }
+      : ANALYSE))
+    const evenements = await lire(await envoyer(encoderWav(son)))
+    expect(evenements[1].texte).toBe('Salut, ici Zélie, gardienne du phare.')
+    expect(evenements[1].segments[0].debut_s).toBeGreaterThanOrEqual(1.9)
+  })
+
+  it.each([['un arpège', arpege()], ['un arpège très bas', arpege().map((v) => v * 0.02)], ['un silence', new Float32Array(CADENCE * 2)]])(
     "%s ne donne aucun texte et n'appelle pas le modèle",
     async (_, son) => {
       const evenements = await lire(await envoyer(encoderWav(son)))

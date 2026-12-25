@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml/badge.svg)](https://github.com/yanimohellebi26/instagram-video/actions/workflows/ci.yml)
 
-> **In English.** SubSense transcribes a short video and places the words on the sound wave, like the rythmo band used in dubbing studios. It then notes the themes, the tone and the intended audience next to the sentences they come from. The audio is extracted in the browser, so the video never leaves the device, and a speech detector stops the model from inventing words over music. Word positions inside a sentence are estimated, and the error rate of the online transcription has not been measured. [Try a recorded clip](https://subsense-six.vercel.app).
+> **In English.** SubSense transcribes a short video and places the words on the sound wave, like the rythmo band used in dubbing studios. It then notes the themes, the tone and the intended audience next to the sentences they come from. The audio is extracted in the browser, so the video never leaves the device, and a speech detector stops the model from inventing words over music. On 682 read sentences from FLEURS, the online version gets about 4 words in 100 wrong in French and in English (word error rate 3.9% and 3.8%); noisy videos will be harder. Word positions inside a sentence are estimated. [Try a recorded clip](https://subsense-six.vercel.app).
 
 **Démo : [subsense-six.vercel.app](https://subsense-six.vercel.app)** — déposez une vidéo ou un son, ou parlez au micro (2 minutes au plus). Trois extraits libres de droits, enregistrés d'avance, se consultent sans appel au modèle, y compris quand l'analyse en direct est coupée.
 
-SubSense transcrit une courte vidéo, cale le texte sur le son et demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style et public visé. Le résultat se lit sur une bande rythmo, le ruban des studios de doublage : la forme d'onde et les mots défilent sous une barre fixe, et l'analyse est notée en marge des phrases.
+SubSense transcrit une courte vidéo, cale le texte sur le son et demande à un modèle de langage de décrire le propos : résumé, thèmes, ton, style et public visé. Le résultat se lit sur une bande rythmo, le ruban des studios de doublage : la forme d'onde et les mots défilent sous une barre fixe, et l'analyse est notée en marge des phrases. Dessous, chaque phrase garde le morceau de son dont elle vient, son débit et ses notes.
 
 Projet d'étude full-stack, en deux versions qui partagent la même interface React : une version en ligne (Gemini derrière une fonction Vercel) et une version à installer (FastAPI, yt-dlp, FFmpeg, faster-whisper ou OpenAI). Lisez la section [Conformité](#conformité-et-usage-responsable) avant de l'utiliser sur une vraie vidéo.
 
-![Interface de SubSense : la bande rythmo avec la forme d'onde, les mots écrits à la main et la barre rouge, puis le résumé](docs/capture-interface.png)
+![Interface de SubSense : la bande rythmo avec la forme d'onde, les mots écrits à la main et la barre rouge, puis la feuille de résultat](docs/capture-interface.png)
 
 ## Deux versions
 
@@ -26,7 +26,7 @@ Projet d'étude full-stack, en deux versions qui partagent la même interface Re
 
 ## La version en ligne
 
-1. **Dans le navigateur** (`frontend/src/son.js`), `decodeAudioData` lit la piste audio et la convertit en WAV mono 16 kHz : 3,8 Mo pour 2 minutes, sous la limite de 4,5 Mo d'une requête Vercel. Un son muet n'est pas envoyé.
+1. **Dans le navigateur** (`frontend/src/son.js`), `decodeAudioData` lit la piste audio et la convertit en WAV mono 16 kHz : 3,8 Mo pour 2 minutes, sous la limite de 4,5 Mo d'une requête Vercel. Une voix enregistrée trop bas est remontée ; un son muet n'est pas envoyé.
 2. **La fonction** (`frontend/api/analyser.js`) contrôle le format, la durée et les quotas, puis cherche de la parole avec le détecteur Silero. Sans parole, elle s'arrête là, sans appeler le modèle.
 3. **Transcription** par Gemini, en phrases datées, avec un schéma JSON imposé.
 4. **Calage** (`frontend/src/calage.js`). Les horodatages du modèle s'écartent parfois d'une seconde. Un alignement par programmation dynamique cherche les pauses du son qui donnent à chaque groupe de mots une durée en rapport avec sa longueur ; l'horodatage du modèle n'est qu'un indice. À l'intérieur d'un groupe, la place des mots reste une estimation.
@@ -35,6 +35,17 @@ Projet d'étude full-stack, en deux versions qui partagent la même interface Re
 Pourquoi un détecteur avant Gemini : interrogé sur l'extrait musical du dépôt, sans aucune parole, Gemini a rendu une phrase entière, et sur une série de bips il a compté « un deux trois quatre cinq six sept ». Lui demander d'abord s'il entendait quelqu'un n'a pas suffi.
 
 **Limites de la démo.** 6 analyses par heure et par adresse IP, 150 par jour, 45 secondes de délai. Une demande restée 10 secondes sans réponse est relancée une fois. Les compteurs vivent en mémoire, donc chaque instance de la fonction a les siens : c'est un frein à l'abus, pas un compte exact. La fonction ne stocke ni ne journalise le son et le texte. Sans clé, la page garde les trois extraits enregistrés.
+
+### Taux d'erreur mesuré
+
+Le 25 décembre 2026, toutes les phrases distinctes du corpus de test FLEURS (lues au calme) sont passées par le code de la fonction : détecteur de parole, Gemini 3.5 Flash, calage. La langue n'était pas indiquée.
+
+| | Phrases | Taux d'erreur de mots | Intervalle à 95 % | Phrases sans aucune erreur |
+|---|---|---|---|---|
+| Français | 332 | 3,9 % | 3,3 à 4,5 % | 183 |
+| Anglais | 350 | 3,8 % | 3,2 à 4,4 % | 194 |
+
+Les premiers essais, sur 200 phrases par langue au plus, ont révélé deux défauts, corrigés depuis. Une voix enregistrée très bas était prise pour du silence. Et quand l'enregistrement commençait par un silence, la première phrase était souvent jetée : le français était alors à 7,8 % d'erreur. Sur les phrases jamais regardées pendant la correction (132 en français, 150 en anglais), le taux est de 3,9 % dans les deux langues. Un nombre écrit autrement (« 11th » pour « eleventh ») compte comme une erreur. Méthode, réponses brutes et limites : [`evaluation/`](evaluation/README.md).
 
 ## La version à installer
 
@@ -85,13 +96,15 @@ flowchart LR
 frontend/  (React 19 + Vite)
   src/App.jsx          page : fichier, micro, lien, extraits, états
   src/Bande.jsx        bande rythmo : onde, mots, barre de synchro
-  src/Texte.jsx        transcription et notes en marge
+  src/Texte.jsx        feuille de résultat : phrases, son, écarts, notes
+  src/comparer.js      comparaison mot à mot avec un texte de référence
   src/son.js           décodage, WAV et micro dans le navigateur
   src/signal.js        enveloppe, WAV, mesures
   src/calage.js        alignement du texte sur les pauses
   src/pipeline.js      appels et lecture du flux NDJSON
   api/analyser.js      fonction Vercel de la version en ligne
-  api/_*.js            Gemini, détecteur de parole, quotas
+  api/_*.js            transcription, Gemini, détecteur de parole, quotas
+  scripts/evaluer.mjs  taux d'erreur de la version en ligne
         │
         │  POST /analyser-fichier (fichier, langue) ou /analyser {url, langue}  →  une ligne JSON par changement d'étape
         ▼
@@ -104,7 +117,7 @@ backend/   (FastAPI)
   analyse_contenu.py        prompt, appel du LLM, validation du JSON
   tests/                    86 tests pytest
 demo/                       fabrication des extraits libres, flux enregistrés de la version à installer
-evaluation/                 mesure du taux d'erreur et du texte inventé (script prêt)
+evaluation/                 taux d'erreur mesuré et réponses brutes
 ```
 
 L'API répond en NDJSON (`application/x-ndjson`) plutôt qu'en un seul JSON final : l'interface lit le flux avec `fetch` et met à jour l'étape concernée à chaque ligne. L'analyse d'un fichier produit sept lignes de cette forme (huit pour un lien, dont le téléchargement a un début et une fin) :
@@ -214,7 +227,7 @@ npm test && npm run lint && npm run build
 ```
 
 - **Backend, 86 tests pytest.** Validation des URL ; import (type refusé, fichier vide, taille maximale, nom de fichier hostile, suppression du dossier temporaire) ; choix des moteurs ; extraction audio avec le vrai FFmpeg sur une vidéo synthétique ; filtre de parole avec le vrai détecteur Silero, sur un extrait parlé et une musique ; flux complet des deux routes. Whisper et les LLM y sont simulés : aucun test n'accède à Instagram, à OpenAI ni à Vertex AI. Si FFmpeg n'est pas installé, `imageio-ffmpeg` (dépendance de développement) en fournit un.
-- **Interface et fonction en ligne, 54 tests Vitest** : lecture et écriture du WAV, calage sur les pauses, quotas (la 7e demande reçoit 429), délai et relance, pannes du modèle, clé absente ; un arpège, vérifié par le vrai détecteur Silero, ne déclenche aucun appel ; parcours de la page, du fichier déposé au message de quota. Gemini est simulé.
+- **Interface et fonction en ligne, 62 tests Vitest** : lecture et écriture du WAV, calage sur les pauses, comparaison mot à mot, voix trop basse, quotas (la 7e demande reçoit 429), délai et relance, pannes du modèle, clé absente ; un arpège, vérifié par le vrai détecteur Silero, ne déclenche aucun appel ; parcours de la page, du fichier déposé au message de quota. Gemini est simulé.
 - **CI GitHub Actions** : ruff et pytest sous Python 3.10 et 3.13, puis ESLint, Vitest et build de production.
 
 ## État du projet et limites
@@ -231,7 +244,7 @@ npm test && npm run lint && npm run build
 
 Le premier extrait, converti en vidéo MP4, est aussi passé par `POST /analyser-fichier` sur un vrai serveur.
 
-Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). Ces trois extraits montrent que le pipeline marche, pas sa précision : la qualité des transcriptions et des analyses n'a pas été mesurée, et une voix de synthèse sans bruit est un cas facile. Le script de mesure est prêt dans [`evaluation/`](evaluation/README.md), mais le calcul complet reste à faire.
+Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). Ces trois extraits montrent que la version à installer marche, pas sa précision : son taux d'erreur n'est pas encore publié (script dans [`evaluation/`](evaluation/README.md)). Le [taux mesuré](#taux-derreur-mesuré) ne vaut que pour la version en ligne et des phrases lues au calme. La qualité des analyses n'a été mesurée dans aucune version, ni le texte inventé sur un large choix de musiques.
 
 Limites connues :
 

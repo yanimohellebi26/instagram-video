@@ -46,6 +46,8 @@ export function messageErreurHttp(statut, corps) {
     return detail.map((d) => String(d.msg ?? '').replace(/^Value error, /, '')).join(' ; ')
   }
   if (typeof detail === 'string') return detail
+  // Le pare-feu de l'hébergeur répond sans détail.
+  if (statut === 429) return 'Trop de demandes en peu de temps. Réessayez dans quelques minutes.'
   return `Erreur HTTP ${statut}`
 }
 

@@ -1,6 +1,6 @@
 // Lecture d'un fichier et du micro dans le navigateur. La vidéo n'est jamais envoyée :
 // seul son audio, converti ici en WAV mono 16 kHz, part vers la fonction en ligne.
-import { CADENCE, DUREE_MAX_S, PAS_PAR_SECONDE, calculerEnveloppe, encoderWav, melanger } from './signal.js'
+import { CADENCE, DUREE_MAX_S, PAS_PAR_SECONDE, calculerEnveloppe, encoderWav, melanger, remonter } from './signal.js'
 
 const TAILLE_MAX = 200 * 1024 * 1024
 
@@ -23,7 +23,8 @@ export async function decoder(fichier) {
 }
 
 /** Son prêt à jouer, à dessiner et à envoyer. */
-export function preparer(echantillons) {
+export function preparer(brut) {
+  const echantillons = remonter(brut)
   const wav = encoderWav(echantillons)
   return {
     wav,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CADENCE, ErreurWav, calculerEnveloppe, encoderWav, estMuet, lireWav, melanger, mesurer, placerMots, recaler,
+  CADENCE, ErreurWav, calculerEnveloppe, encoderWav, estMuet, lireWav, melanger, mesurer, placerMots, recaler, remonter,
 } from './signal.js'
 
 /** Son de `duree` secondes, audible seulement dans les `plages` données. */
@@ -37,6 +37,17 @@ it('mélange les canaux par leur moyenne', () => {
 it('distingue un son muet d’un son audible', () => {
   expect(estMuet(calculerEnveloppe(son(3)))).toBe(true)
   expect(estMuet(calculerEnveloppe(son(3, [1, 2])))).toBe(false)
+})
+
+it('remonte une voix trop faible, sans toucher au silence ni à un niveau normal', () => {
+  const normal = son(3, [1, 2])
+  expect(remonter(normal)).toBe(normal)
+  const faible = normal.map((v) => v * 0.01)
+  faible[0] = 0.4 // un choc isolé ne doit pas masquer la voix
+  expect(estMuet(calculerEnveloppe(faible))).toBe(true)
+  expect(estMuet(calculerEnveloppe(remonter(faible)))).toBe(false)
+  const souffle = normal.map((v) => v * 0.001)
+  expect(remonter(souffle)).toBe(souffle)
 })
 
 describe('recaler', () => {
