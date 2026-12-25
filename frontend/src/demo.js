@@ -19,8 +19,6 @@ export const EXTRAITS = [
     sources: [{ texte: 'Texte écrit pour ce projet, personnage inventé (licence MIT)' }, VOIX_SIWIS],
     texteLu:
       "Salut, ici Zélie, gardienne du phare de Brumeval. Ce matin, trois mouettes ont volé ma dernière tartine, alors j'ai décidé de négocier. Première règle : ne jamais montrer le beurre. Deuxième règle : parler doucement, parce qu'une mouette vexée revient toujours avec ses cousines. Résultat : elles m'ont rendu la croûte, et moi, j'ai appris à déjeuner à l'intérieur. Et vous, quel animal dirige votre maison ?",
-    remarque:
-      'Une erreur de transcription est laissée telle quelle : « ses cousins » pour « ses cousines ».',
   },
   {
     id: 'renard',

@@ -3,6 +3,7 @@
 :root {
   --studio: #e2e5e7;
   --ruban: #f8fafb;
+  --note: #edf0f2;
   --trait: #cdd4d9;
   --trait-fort: #a9b2b9;
   --encre: #16181a;
@@ -404,49 +405,96 @@ h1 {
   font-size: 1.1rem;
 }
 
-/* Texte et notes de plateau */
+/* La feuille de résultat, posée sous la bande : à gauche ce qui est dit et le son qui le
+   prouve, à droite les notes. */
 
-.lecture {
-  padding: 28px var(--marge) 0;
+.feuille {
+  margin: 12px var(--marge) 0;
+  border-radius: 4px;
+  background: var(--ruban);
+  box-shadow: 0 1px 2px rgb(22 24 26 / 14%), 0 22px 40px -26px rgb(22 24 26 / 42%);
+}
+
+.feuille__tete,
+.passage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+
+.feuille__tete {
+  border-bottom: 1px solid var(--trait-fort);
 }
 
 .resume {
-  max-width: 38em;
+  max-width: 34em;
   margin: 0;
-  font-size: clamp(1.2rem, 1.9vw, 1.5rem);
-  line-height: 1.38;
+  padding: 30px 40px 32px 32px;
+  font-size: clamp(1.15rem, 1.6vw, 1.38rem);
+  line-height: 1.4;
   letter-spacing: -0.008em;
   text-wrap: pretty;
 }
 
-.mesures {
-  margin: 12px 0 0;
+.chiffres {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 22px 28px;
+  background: var(--note);
+  border-radius: 0 4px 0 0;
+}
+
+.chiffre {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.chiffre dt {
+  color: var(--gris);
+}
+
+.chiffre dd {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.chiffre small {
+  font-size: 0.95rem;
+  font-weight: 450;
+  letter-spacing: 0;
   color: var(--gris);
 }
 
 .passages {
   list-style: none;
-  margin: 28px 0 0;
+  margin: 0;
   padding: 0;
 }
 
-.passage {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  gap: 0 48px;
-  align-items: start;
+.passage + .passage {
+  border-top: 1px solid var(--trait);
 }
 
 .passage button,
 .passage > p {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  margin: 0 0 0 -14px;
-  padding: 11px 14px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px 0;
+  align-content: start;
+  margin: 0;
+  padding: 18px 40px 20px 32px;
   border: 0;
-  border-radius: 3px;
   background: none;
-  font-size: 1.12rem;
+  font-size: 1.14rem;
+  line-height: 1.45;
   text-align: left;
 }
 
@@ -459,18 +507,92 @@ h1 {
 }
 
 .passage button:hover {
-  background: #eceff1;
+  background: #eff2f4;
+}
+
+.passage button:focus-visible {
+  outline-offset: -3px;
 }
 
 .passage--courant button,
 .passage--courant button:hover {
-  background: var(--ruban);
+  background: #fff;
+  box-shadow: inset 4px 0 0 var(--encre);
 }
 
 .passage__temps {
-  padding-top: 0.15em;
   font-size: 0.9rem;
+  line-height: 32px;
   color: var(--gris);
+}
+
+/* La place du débit est réservée à droite : l'onde la plus longue ne la recouvre pas. */
+.passage__son {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 110px;
+}
+
+.onde {
+  position: relative;
+  flex: none;
+  height: 32px;
+}
+
+.onde svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.onde path {
+  stroke: #87929b;
+  stroke-width: 0.6;
+}
+
+.onde .onde__lue path {
+  stroke: var(--encre);
+}
+
+.passage__debit {
+  flex: none;
+  width: 96px;
+  margin-right: -110px;
+  font-size: 0.88rem;
+  color: var(--gris);
+  white-space: nowrap;
+}
+
+.passage__texte {
+  grid-column: 2;
+}
+
+.passage del {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.feuille--vide {
+  padding: 30px 32px 32px;
+}
+
+.feuille--vide p {
+  max-width: 40em;
+  margin: 0;
+}
+
+.feuille--vide p + p {
+  margin-top: 10px;
+  color: var(--gris);
+}
+
+/* La correction s'écrit à la main, comme sur la bande. */
+.passage ins {
+  font-family: 'Playwrite FR Moderne', cursive;
+  font-size: 0.84em;
+  text-decoration: none;
 }
 
 .passage--ensemble > p {
@@ -480,10 +602,14 @@ h1 {
 .notes {
   list-style: none;
   margin: 0;
-  padding: 12px 0 14px 20px;
-  border-left: 1px solid var(--trait-fort);
+  padding: 22px 28px 20px;
+  background: var(--note);
   font-size: 0.95rem;
   line-height: 1.42;
+}
+
+.passage:last-child .notes {
+  border-radius: 0 0 4px 0;
 }
 
 .notes li + li {
@@ -551,17 +677,32 @@ h1 {
     padding-top: 12px;
   }
 
+  .feuille__tete,
   .passage {
     grid-template-columns: 1fr;
   }
 
+  .chiffres {
+    padding-inline: 32px;
+    border-radius: 0;
+  }
+
   .notes {
-    margin: 0 0 14px 52px;
-    padding: 2px 0 2px 14px;
+    margin: 0 32px 20px 88px;
+    padding: 12px 16px;
+    border-radius: 3px;
+  }
+
+  .passage:last-child .notes {
+    border-radius: 3px;
+  }
+
+  .passage--courant .notes {
+    margin-top: 12px;
   }
 
   .passage--ensemble .notes {
-    margin-left: 0;
+    margin-left: 32px;
   }
 
   .etat {
@@ -623,6 +764,54 @@ h1 {
   .transport__nom {
     max-width: 11em;
   }
+
+  /* La feuille prend toute la largeur. */
+  .feuille {
+    margin-inline: 0;
+    border-radius: 0;
+  }
+
+  .resume {
+    padding: 22px var(--marge);
+  }
+
+  .chiffres {
+    padding: 14px var(--marge);
+  }
+
+  .feuille--vide {
+    padding: 22px var(--marge) 24px;
+  }
+
+  .chiffre dd {
+    font-size: 1.4rem;
+  }
+
+  .passage button,
+  .passage > p {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 16px var(--marge) 14px;
+    font-size: 1.06rem;
+  }
+
+  .passage__son {
+    gap: 10px;
+    padding-right: 92px;
+  }
+
+  .passage__debit {
+    width: 82px;
+    margin-right: -92px;
+    font-size: 0.82rem;
+  }
+
+  .notes {
+    margin: 0 var(--marge) 18px calc(var(--marge) + 44px);
+  }
+
+  .passage--ensemble .notes {
+    margin-left: var(--marge);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -635,4 +824,9 @@ h1 {
     text-decoration-thickness: 2px;
     text-underline-offset: 6px;
   }
+}
+
+/* Aucun chiffre sans phrases datées (transcription par l'API d'OpenAI). */
+.chiffres:empty {
+  background: none;
 }

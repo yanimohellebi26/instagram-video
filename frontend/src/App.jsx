@@ -31,7 +31,7 @@ function ligneEtat({ phase, etapes, extrait }) {
   if (analyse.statut === 'en_cours') return 'Texte transcrit. Analyse en cours…'
   if (transcription.statut === 'en_cours') return 'Transcription en cours…'
   if (phase === 'analyse') return 'Préparation du son…'
-  if (transcription.texte === '') return 'Aucune parole détectée dans ce son : rien à transcrire ni à analyser.'
+  if (transcription.texte === '') return 'Aucune parole détectée dans ce son : rien à transcrire.'
   if (extrait && transcription.statut === 'termine') return 'Extrait enregistré : transcrit et analysé par Gemini 3.5 Flash le 23 décembre 2026.'
   if (analyse.statut === 'termine') return 'Transcription et analyse terminées.'
   if (analyse.statut === 'ignoree') return `Transcription terminée. ${analyse.message}`
@@ -376,21 +376,24 @@ export default function App({ enLigne }) {
             transcription={transcription}
             resultat={analyse}
             mesures={mesures}
-            courant={courant}
+            courant={joue || temps > 0 ? courant : -1}
+            temps={temps}
+            enveloppe={son?.enveloppe}
+            reference={extrait?.texteLu}
             langue={transcription.langue}
             surChoix={allerA}
           />
         )}
 
+        {transcription.texte === '' && phase === 'repos' && (
+          <section className="feuille feuille--vide" aria-label="Aucune parole">
+            <p>Personne ne parle dans ce son, ou la voix est couverte par le reste.</p>
+            <p>{extrait?.remarque ?? 'Essayez un passage où la voix est au premier plan, ou parlez plus près du micro.'}</p>
+          </section>
+        )}
+
         {extrait && phase === 'repos' && (
           <aside className="origine" aria-label="À propos de l’extrait">
-            {extrait.remarque && <p>{extrait.remarque}</p>}
-            {extrait.texteLu && (
-              <details>
-                <summary>Comparer avec le texte lu</summary>
-                <p>{extrait.texteLu}</p>
-              </details>
-            )}
             <ul>
               {extrait.sources.map(({ texte, lien }) => <li key={texte}>{lien ? <a href={lien}>{texte}</a> : texte}</li>)}
             </ul>
@@ -401,9 +404,15 @@ export default function App({ enLigne }) {
 
       <footer className="pied">
         <p>
-          N’analysez que des sons dont vous avez les droits, avec l’accord des personnes qui parlent. Le modèle peut se
-          tromper de mot ; la place des mots sur la bande est estimée à partir de celle des phrases.
+          N’analysez que des sons dont vous avez les droits, avec l’accord des personnes qui parlent. La place des mots
+          sur la bande est estimée à partir de celle des phrases.
         </p>
+        {enLigne && (
+          <p>
+            Sur <a href={`${DEPOT}/tree/main/evaluation`}>682 phrases lues au calme</a>, le modèle se trompe sur environ
+            4 mots pour 100, en français comme en anglais. Une vidéo bruyante sera plus difficile.
+          </p>
+        )}
         {enLigne && (
           <p>
             Les liens Instagram ne fonctionnent que dans la <a href={`${DEPOT}#installation`}>version à installer</a>,
