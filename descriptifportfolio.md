@@ -15,7 +15,7 @@ Short social media videos pack a lot into a few seconds. SubSense turns one into
 - **Media**: yt-dlp, FFmpeg
 - **AI/ML**: faster-whisper or OpenAI API (speech-to-text), Silero (speech filter), OpenAI or Gemini in JSON mode (analysis)
 - **Online version**: Vercel Functions, Gemini (Vertex AI), Silero with ONNX Runtime Web
-- **Quality**: pytest (86 tests), Vitest (54 tests), Ruff, ESLint, GitHub Actions
+- **Quality**: pytest (86 tests), Vitest (62 tests), Ruff, ESLint, GitHub Actions
 
 ## Key Features
 - Rythmo band: real waveform and words scrolling under a fixed bar, analysis noted beside each sentence
@@ -43,7 +43,7 @@ Short social media videos pack a lot into a few seconds. SubSense turns one into
 `AI/ML` · `Media Processing` · `Full-Stack` · `NLP`
 
 ## Status
-Both versions ran on clips free of rights (22 and 23 December 2026). Instagram download not validated on a real link; quality not measured.
+Both versions ran on clips free of rights (22 and 23 December 2026). Online transcription: 3.9% word error rate in French, 3.8% in English, on 682 read sentences (FLEURS). Instagram download not validated on a real link; analysis quality not measured.
 
 ## Complexity
 ⭐⭐⭐ Intermediate

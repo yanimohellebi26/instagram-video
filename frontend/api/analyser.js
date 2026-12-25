@@ -1,11 +1,10 @@
 // Fonction Vercel de la démo en ligne. Reçoit un WAV mono 16 kHz de 2 minutes au
 // plus, préparé par le navigateur, et répond en NDJSON avec les mêmes étapes que le
 // backend local. Rien n'est stocké ni journalisé.
-import { caler } from '../src/calage.js'
-import { CADENCE, DUREE_MAX_S, ErreurWav, calculerEnveloppe, estMuet, lireWav, mesurer, recaler } from '../src/signal.js'
-import { ErreurModele, analyser, reglages, transcrire } from './_gemini.js'
+import { CADENCE, DUREE_MAX_S, ErreurWav, lireWav, mesurer } from '../src/signal.js'
+import { ErreurModele, analyser, reglages } from './_gemini.js'
 import { LimiteAtteinte, creerLimiteur } from './_limites.js'
-import { contientParole, garderParles, trouverParole } from './_parole.js'
+import { transcrireSon } from './_transcription.js'
 
 const TAILLE_MAX = 44 + (DUREE_MAX_S + 1) * CADENCE * 2
 const DELAI_MS = 45_000
@@ -84,13 +83,9 @@ export async function POST(requete) {
 async function derouler({ config, wav, echantillons, langue, signal, envoyer }) {
   let etape = 'transcription'
   try {
-    const enveloppe = calculerEnveloppe(echantillons)
     envoyer(etape, 'en_cours', { moteur: 'gemini', modele: config.modele })
-    const passages = estMuet(enveloppe) ? [] : await trouverParole(echantillons)
-    const brut = contientParole(passages) ? await transcrire(config, wav, langue, signal) : null
-    const segments = brut?.parole ? caler(garderParles(recaler(brut.segments, enveloppe), passages), enveloppe) : []
-    const texte = segments.map((s) => s.texte).join(' ')
-    envoyer(etape, 'termine', { texte, langue: segments.length ? (brut.langue ?? null) : null, segments })
+    const { enveloppe, segments, ...reste } = await transcrireSon({ config, wav, echantillons, langue, signal })
+    envoyer(etape, 'termine', { ...reste, segments })
 
     etape = 'analyse'
     if (!segments.length) {

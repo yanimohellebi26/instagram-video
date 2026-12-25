@@ -91,6 +91,22 @@ export function calculerEnveloppe(echantillons, cadence = CADENCE) {
   return enveloppe
 }
 
+const NIVEAU_FAIBLE = 0.1
+const NIVEAU_VISE = 0.5
+const PLANCHER = 0.001 // -60 dB : en dessous, plus rien à amplifier
+
+/**
+ * Remonte le niveau d'un son enregistré trop bas, sans quoi une voix faible passerait
+ * pour du silence. Le niveau se lit sur les 2 % de tranches les plus fortes, pour qu'un
+ * choc isolé ne compte pas. Un son de niveau normal est rendu tel quel.
+ */
+export function remonter(echantillons) {
+  const triees = calculerEnveloppe(echantillons).sort()
+  const niveau = triees[Math.floor(triees.length * 0.98)] ?? 0
+  if (niveau < PLANCHER || niveau >= NIVEAU_FAIBLE) return echantillons
+  return echantillons.map((v) => Math.max(-1, Math.min(1, (v * NIVEAU_VISE) / niveau)))
+}
+
 /** Vrai si l'extrait contient moins d'une demi-seconde de son audible. */
 export function estMuet(enveloppe) {
   return enveloppe.filter((a) => a > SEUIL_SILENCE).length < SON_MIN_S * PAS_PAR_SECONDE
@@ -200,12 +216,15 @@ export function placerMots({ debut_s: debut, fin_s: fin, texte, mots }, envelopp
   })
 }
 
+/** Nombre de mots prononcés ; une ponctuation isolée ne compte pas. */
+export const compterMots = (texte) => texte.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length
+
 /** Débit et plus longue pause, entre le premier et le dernier mot. */
 export function mesurer(segments, enveloppe) {
   if (!segments.length) return null
   const debut = segments[0].debut_s
   const fin = segments.at(-1).fin_s
-  const nombre = segments.reduce((n, s) => n + s.texte.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length, 0)
+  const nombre = segments.reduce((n, s) => n + compterMots(s.texte), 0)
 
   let pause = 0
   for (let i = 1; i < segments.length; i++) pause = Math.max(pause, segments[i].debut_s - segments[i - 1].fin_s)

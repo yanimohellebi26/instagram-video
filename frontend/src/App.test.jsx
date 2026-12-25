@@ -76,7 +76,16 @@ it("l'extrait musical affiche l'état sans parole", async () => {
   await ouvrir()
   await act(async () => bouton('Arpèges').click())
   await attendre(() => expect(page.querySelector('.etat').textContent).toContain('Aucune parole détectée'))
-  expect(page.querySelector('.lecture')).toBeNull()
+  expect(page.querySelector('.passages')).toBeNull()
+  expect(page.querySelector('.feuille--vide').textContent).toContain('Personne ne parle')
+})
+
+it('compte et corrige les mots mal compris quand le texte lu est connu', async () => {
+  await ouvrir()
+  expect(page.querySelector('.chiffre').textContent).toMatch(/Mot mal compris1\s*sur 68/)
+  expect(page.querySelector('.passage del').textContent).toBe('cousins')
+  expect(page.querySelector('.passage ins').textContent.trim()).toBe('cousines')
+  expect(page.querySelectorAll('.passage .onde').length).toBe(6)
 })
 
 it("envoie un WAV, jamais le fichier d'origine, et affiche le quota atteint", async () => {

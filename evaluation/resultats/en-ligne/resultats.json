@@ -1,0 +1,61 @@
+{
+  "configuration": {
+    "date": "2026-12-25",
+    "modele": "gemini-3.5-flash",
+    "fleurs": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "langue": "détectée par le modèle",
+    "node": "v22.19.0"
+  },
+  "langues": {
+    "fr": {
+      "phrases": 332,
+      "wer": {
+        "valeur": 0.0388641425389755,
+        "ic95": [
+          0.03288878842676311,
+          0.04482677902621723
+        ],
+        "erreurs": 349,
+        "mots": 8980
+      },
+      "wer_phrases_jamais_lues": {
+        "valeur": 0.038972041796102794,
+        "ic95": [
+          0.030311305297651556,
+          0.04832291074474133
+        ],
+        "erreurs": 138,
+        "mots": 3541
+      },
+      "sans_erreur": 183,
+      "rendues_vides": 0,
+      "autre_langue_detectee": 0,
+      "attente_mediane_ms": 1766
+    },
+    "en": {
+      "phrases": 350,
+      "wer": {
+        "valeur": 0.03764052039914109,
+        "ic95": [
+          0.03179997572520937,
+          0.04357625845229151
+        ],
+        "erreurs": 298,
+        "mots": 7917
+      },
+      "wer_phrases_jamais_lues": {
+        "valeur": 0.03900414937759336,
+        "ic95": [
+          0.029892836999435984,
+          0.048903878583473864
+        ],
+        "erreurs": 141,
+        "mots": 3615
+      },
+      "sans_erreur": 194,
+      "rendues_vides": 0,
+      "autre_langue_detectee": 0,
+      "attente_mediane_ms": 1711
+    }
+  }
+}

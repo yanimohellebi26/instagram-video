@@ -4,7 +4,7 @@ Live demo: https://subsense-six.vercel.app
 
 ## Description
 
-A study project that transcribes a short video, lines the text up with the sound and asks an LLM to describe what is said and how. The result reads like a dubbing studio's rythmo band: waveform and handwritten words scroll under a fixed bar, with the analysis noted beside each sentence.
+A study project that transcribes a short video, lines the text up with the sound and asks an LLM to describe what is said and how. The result reads like a dubbing studio's rythmo band: waveform and handwritten words scroll under a fixed bar, with the analysis noted beside each sentence. Below, every sentence keeps its slice of waveform and its speech rate.
 
 It comes in two versions sharing one React interface.
 
@@ -36,7 +36,7 @@ Limits: 6 runs per hour per IP address and 150 per day, counted in memory per in
 - The online version ran on 23 December 2026 in Chrome, page and function served locally, with an MP4, an MP3 and a simulated microphone recording; a music clip gave no text.
 - The installed pipeline ran end to end on 22 December 2026 on three clips free of rights (two synthetic voices, one piece of music), with faster-whisper `small` and Gemini 3.5 Flash. The first transcript contains two errors, kept in `demo/flux-local/`.
 - Downloading from a real Instagram link has not been validated. Instagram often requires a login, in which case the download fails; the tool deliberately handles neither cookies nor credentials.
-- Transcription and analysis quality has not been measured: no accuracy figure is claimed.
+- Online transcription was measured on 25 December 2026 on every distinct sentence of the FLEURS test set: word error rate 3.9% in French (332 sentences) and 3.8% in English (350). These are calm, read sentences; real videos will be harder. The installed version's error rate is not published yet, and the quality of the analysis has not been measured. Details in [`evaluation/`](evaluation/README.md).
 - The perceived traits describe the impression left by a few seconds of speech, not who the speaker is.
 - In the installed version, one request occupies a worker for the whole run; there is no queue or quota.
 

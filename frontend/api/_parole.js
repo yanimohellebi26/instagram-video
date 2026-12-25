@@ -52,6 +52,11 @@ export async function trouverParole(echantillons) {
 
 export const contientParole = (passages) => passages.reduce((s, [a, b]) => s + b - a, 0) >= PAROLE_MIN_S
 
-/** Retire les segments que le modèle place entièrement hors de la parole détectée. */
+// Le modèle date à une seconde près, et fait souvent partir la première phrase de 0 s
+// même si l'enregistrement commence par un silence.
+const TOLERANCE_S = 1
+
+/** Retire les segments que le modèle place loin de toute parole détectée. À appeler avant `recaler`. */
 export const garderParles = (segments, passages) =>
-  segments.filter((s) => passages.some(([a, b]) => a < s.fin_s && b > s.debut_s))
+  (Array.isArray(segments) ? segments : []).filter((s) =>
+    passages.some(([a, b]) => a - TOLERANCE_S < s?.fin_s && b + TOLERANCE_S > s?.debut_s))
