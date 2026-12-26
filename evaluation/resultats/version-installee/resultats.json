@@ -1,0 +1,468 @@
+{
+  "configuration": {
+    "n": 200,
+    "fleurs": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "musique": "MUSAN sans voix",
+    "rapport_db": 5.0,
+    "materiel": "cuda",
+    "calcul": "int8",
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.9.4",
+    "python": "3.12.16"
+  },
+  "modeles": {
+    "small": {
+      "sans_filtre": {
+        "wer": {
+          "fr/propre": {
+            "valeur": 0.1316418459275602,
+            "ic95": [
+              0.11751521446028958,
+              0.1462664865943915
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "fr/musique": {
+            "valeur": 0.25335539621253905,
+            "ic95": [
+              0.22688390683756082,
+              0.28132111150659334
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "en/propre": {
+            "valeur": 0.06927010692701069,
+            "ic95": [
+              0.05891956009632366,
+              0.08006002089651473
+            ],
+            "extraits": 200,
+            "mots": 4302
+          },
+          "en/musique": {
+            "valeur": 0.09321245932124593,
+            "ic95": [
+              0.07928064115241736,
+              0.10711070594900825
+            ],
+            "extraits": 200,
+            "mots": 4302
+          }
+        },
+        "parole_supprimee": {
+          "fr/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "fr/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          }
+        },
+        "texte_invente": {
+          "musique": {
+            "valeur": 0.46,
+            "ic95": [
+              0.3923293114096125,
+              0.5291783690638533
+            ],
+            "extraits": 200
+          },
+          "bruit": {
+            "valeur": 0.32,
+            "ic95": [
+              0.2592642960770526,
+              0.387520266053543
+            ],
+            "extraits": 200
+          },
+          "silence": {
+            "valeur": 0.1,
+            "ic95": [
+              0.06566994117157123,
+              0.14940686356308555
+            ],
+            "extraits": 200
+          }
+        },
+        "exemples_inventes": [
+          "musique : Thanks for watching!",
+          "musique : Thank you for watching!",
+          "musique : Thank you for watching!",
+          "musique : Thanks for watching guys!",
+          "musique : Thanks for watching!",
+          "bruit : 2.5mm x 2.5mm 3.5mm x 2.5mm",
+          "bruit : BEEP BEEP BEEP BEEP",
+          "bruit : Ɔli ᵍឈ ᶜᶜᵂᶶᵀᶜᵆᵃᵍᵉ ᶜᵃᵉ ᵃᶅᶄᵪᵇᶒᶜ,",
+          "bruit : 字幕をご覧いただきましてありがとうございました。",
+          "bruit : ¤+. ¤+. ¤. Singapore 어야  encompass  Culture  with girls, a Déjà vu in association with Chinese employees.",
+          "silence : იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ იᴃ �",
+          "silence : ḍᵃᵌᵉᵉᵉᵉᶜᵉᵃᵉᵉᵉᵉᵉᶜᵉ ᶙᵃᵉᵉᶜᵉᶜᵉ ᶍᵉᶜᵉᵉᶜᵉᶜ.",
+          "silence : ᗁᗕᗕ, ᗬᗕᗕᗕᗕᗕ ᗂᗕᗕ.",
+          "silence : នៅ្ំំំែំៅំ្ំ៎ំʜំំំំំ់់ ំំៅំំ្ំៅំៅʟំំំៅៅំ.",
+          "silence : ირვლოიი იხვვვა რირივ, ირეი ირიიკიიიჟრეი იიიეკთიი ირდეიირიივ,"
+        ]
+      },
+      "avec_filtre": {
+        "wer": {
+          "fr/propre": {
+            "valeur": 0.12557455414598273,
+            "ic95": [
+              0.11165110930735932,
+              0.1402064080644576
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "fr/musique": {
+            "valeur": 0.25261996690568117,
+            "ic95": [
+              0.22443600090797486,
+              0.2808921308922238
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "en/propre": {
+            "valeur": 0.0708972570897257,
+            "ic95": [
+              0.060229023812450655,
+              0.08275054907250853
+            ],
+            "extraits": 200,
+            "mots": 4302
+          },
+          "en/musique": {
+            "valeur": 0.09298000929800093,
+            "ic95": [
+              0.08024398046004745,
+              0.10615675907121447
+            ],
+            "extraits": 200,
+            "mots": 4302
+          }
+        },
+        "parole_supprimee": {
+          "fr/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "fr/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          }
+        },
+        "texte_invente": {
+          "musique": {
+            "valeur": 0.01,
+            "ic95": [
+              0.0027466006037749346,
+              0.03572248519617954
+            ],
+            "extraits": 200
+          },
+          "bruit": {
+            "valeur": 0.01,
+            "ic95": [
+              0.0027466006037749346,
+              0.03572248519617954
+            ],
+            "extraits": 200
+          },
+          "silence": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          }
+        },
+        "exemples_inventes": [
+          "musique : I think about the things you said The promises that you made me Some things I can't forget I remember the first time I s",
+          "musique : I guess I can make a move out of my life But it's hard for me to sleep in now",
+          "bruit : All right, that's an easy one.",
+          "bruit : I"
+        ]
+      }
+    },
+    "large-v3": {
+      "sans_filtre": {
+        "wer": {
+          "fr/propre": {
+            "valeur": 0.05460562603419746,
+            "ic95": [
+              0.046296077628733966,
+              0.06329081670781675
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "fr/musique": {
+            "valeur": 0.08990623276337562,
+            "ic95": [
+              0.07726350163253401,
+              0.10366342235196038
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "en/propre": {
+            "valeur": 0.04556020455602046,
+            "ic95": [
+              0.037937826256459965,
+              0.05384672449212508
+            ],
+            "extraits": 200,
+            "mots": 4302
+          },
+          "en/musique": {
+            "valeur": 0.05555555555555555,
+            "ic95": [
+              0.0469576705214108,
+              0.06546784001370333
+            ],
+            "extraits": 200,
+            "mots": 4302
+          }
+        },
+        "parole_supprimee": {
+          "fr/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "fr/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          }
+        },
+        "texte_invente": {
+          "musique": {
+            "valeur": 0.95,
+            "ic95": [
+              0.9104209437021562,
+              0.972617650971355
+            ],
+            "extraits": 200
+          },
+          "bruit": {
+            "valeur": 0.805,
+            "ic95": [
+              0.744558352034882,
+              0.8539455843549425
+            ],
+            "extraits": 200
+          },
+          "silence": {
+            "valeur": 0.995,
+            "ic95": [
+              0.9722256001302287,
+              0.9991168540106339
+            ],
+            "extraits": 200
+          }
+        },
+        "exemples_inventes": [
+          "musique : Thanks for watching!",
+          "musique : Thank you for watching.",
+          "musique : We'll be right back.",
+          "musique : Thank you.",
+          "musique : 아멘",
+          "bruit : Thank you for watching the video. See you in the next video.",
+          "bruit : Sampai jumpa di video selanjutnya.",
+          "bruit : Teksting av Nicolai Winther",
+          "bruit : I guess we really don't do much with it. Sleep, sleep. I don't know what to do. I don't know what to do.",
+          "bruit : OK. OK.",
+          "silence : Teksting av Nicolai Winther",
+          "silence : Teksting av Nicolai Winther",
+          "silence : Teksting av Nicolai Winther",
+          "silence : Teksting av Nicolai Winther",
+          "silence : Teksting av Nicolai Winther"
+        ]
+      },
+      "avec_filtre": {
+        "wer": {
+          "fr/propre": {
+            "valeur": 0.0525831954403383,
+            "ic95": [
+              0.04426829612446563,
+              0.06138896045939109
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "fr/musique": {
+            "valeur": 0.09248023533737819,
+            "ic95": [
+              0.07858264938244598,
+              0.1077080197544322
+            ],
+            "extraits": 200,
+            "mots": 5439
+          },
+          "en/propre": {
+            "valeur": 0.04695490469549047,
+            "ic95": [
+              0.03904445410001335,
+              0.055511541751939966
+            ],
+            "extraits": 200,
+            "mots": 4302
+          },
+          "en/musique": {
+            "valeur": 0.056717805671780565,
+            "ic95": [
+              0.047907051484674716,
+              0.0663666984717237
+            ],
+            "extraits": 200,
+            "mots": 4302
+          }
+        },
+        "parole_supprimee": {
+          "fr/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "fr/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/propre": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          },
+          "en/musique": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          }
+        },
+        "texte_invente": {
+          "musique": {
+            "valeur": 0.02,
+            "ic95": [
+              0.007804300176394187,
+              0.05028786550519387
+            ],
+            "extraits": 200
+          },
+          "bruit": {
+            "valeur": 0.015,
+            "ic95": [
+              0.005114145184492386,
+              0.04316648055627889
+            ],
+            "extraits": 200
+          },
+          "silence": {
+            "valeur": 0.0,
+            "ic95": [
+              0,
+              0.018846005918320894
+            ],
+            "extraits": 200
+          }
+        },
+        "exemples_inventes": [
+          "musique : And I think about the things you've said The promises that you made me Some things I can't forget I remember the first t",
+          "musique : Субтитры создавал DimaTorzok",
+          "musique : Música",
+          "musique : Just like yesterday, I guess I can make a move on my life But it's hard for me to sleep at night",
+          "bruit : 戦い! 戦い! 戦い! 戦い!",
+          "bruit : Hmm",
+          "bruit : Ha, ha, ha, ha, ha, ha, ha, ha."
+        ]
+      }
+    }
+  }
+}

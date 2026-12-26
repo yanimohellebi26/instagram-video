@@ -59,7 +59,7 @@ Les premiers essais, sur 200 phrases par langue au plus, ont révélé deux déf
 
 `backend/moteurs.py` choisit les moteurs d'après le `.env`. Sans aucune clé, la transcription se fait en local et seule l'analyse est signalée comme ignorée. Le dossier temporaire est supprimé à la fin du traitement, qu'il réussisse ou non.
 
-**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les segments que Whisper juge lui-même sans parole et peu vraisemblables, et les crédits de sous-titrage qu'il ajoute parfois en fin de texte. Avec l'API d'OpenAI, seuls le premier et le dernier contrôle s'appliquent. Les deux cas ont été rencontrés avec Whisper sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre. Ses seuils ont été réglés sur 18 extraits seulement : il réduit le risque de texte inventé, sans l'exclure.
+**Filtre de parole.** Whisper invente du texte quand personne ne parle. Avant de l'appeler, SubSense exige donc au moins une seconde de parole selon le détecteur Silero, puis retire les segments que Whisper juge lui-même sans parole et peu vraisemblables, et les crédits de sous-titrage qu'il ajoute parfois en fin de texte. Avec l'API d'OpenAI, seuls le premier et le dernier contrôle s'appliquent. Les deux cas ont été rencontrés avec Whisper sur les extraits de ce dépôt : la musique sans parole donnait « You », et l'extrait en français finissait par « Sous-titres réalisés par la communauté d'Amara.org ». `FILTRE_PAROLE=0` désactive le filtre. Ses seuils ont été réglés sur 18 extraits, puis mesurés sur 600 extraits sans parole : le modèle `small` inventait du texte sur 46 % des musiques et 32 % des bruits, contre 1 % avec le filtre, et aucun des 800 extraits parlés n'a été perdu ([détail](evaluation/README.md#version-à-installer-faster-whisper)).
 
 ### Architecture
 
@@ -244,7 +244,7 @@ npm test && npm run lint && npm run build
 
 Le premier extrait, converti en vidéo MP4, est aussi passé par `POST /analyser-fichier` sur un vrai serveur.
 
-Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). Ces trois extraits montrent que la version à installer marche, pas sa précision : son taux d'erreur n'est pas encore publié (script dans [`evaluation/`](evaluation/README.md)). Le [taux mesuré](#taux-derreur-mesuré) ne vaut que pour la version en ligne et des phrases lues au calme. La qualité des analyses n'a été mesurée dans aucune version, ni le texte inventé sur un large choix de musiques.
+Ce qui n'est pas vérifié : le téléchargement d'une vraie vidéo Instagram et les moteurs OpenAI (seulement simulés dans les tests). La précision de la version à installer est mesurée à part, sur FLEURS : avec le modèle `small`, 12,6 % de mots faux en français et 7,1 % en anglais au calme, 25,3 % et 9,3 % avec de la musique à 5 dB ([détail](evaluation/README.md#version-à-installer-faster-whisper)). Le [taux de la version en ligne](#taux-derreur-mesuré) ne vaut que pour des phrases lues au calme. La qualité des analyses n'a été mesurée dans aucune version.
 
 Limites connues :
 
